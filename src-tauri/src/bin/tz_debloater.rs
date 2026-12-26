@@ -25,7 +25,7 @@ const EXIT_CONFIRMATION_DECLINED: u8 = 3;
 const EXIT_POLICY_VIOLATION: u8 = 4;
 const EXIT_DEVICE_UNAVAILABLE: u8 = 5;
 
-const VERSION: &str = "1.1.0";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn print_version() {
     println!("tz-debloater v{VERSION} (TZ Labs - Intelligent Android Maintenance)");

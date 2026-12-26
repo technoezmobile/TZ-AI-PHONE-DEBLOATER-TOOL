@@ -101,6 +101,7 @@ jobs:
           $PROFILE_DIR = "${{ github.event.inputs.build_type == 'debug' && 'debug' || 'release' }}"
           New-Item -ItemType Directory -Force -Path ci_artifacts
           Copy-Item "src-tauri/target/$PROFILE_DIR/tz-debloater.exe" -Destination "ci_artifacts/"
+          if ((& ./ci_artifacts/tz-debloater.exe --version) -notmatch "v2\.0\.0 ") { throw "Unexpected CLI version" }
           Compress-Archive -Force -Path "ci_artifacts/tz-debloater.exe" -DestinationPath "ci_artifacts/tz-debloater-v2.0.0-windows-x64.zip"
 
       - name: Collect Unix CLI Artifact
@@ -116,6 +117,7 @@ jobs:
           mkdir -p ci_artifacts
           cp "$CLI_DIR/tz-debloater" ci_artifacts/tz-debloater
           chmod +x ci_artifacts/tz-debloater
+          ci_artifacts/tz-debloater --version | grep -F "v2.0.0 "
           tar -czvf "ci_artifacts/tz-debloater-v2.0.0-${{ matrix.platform }}.tar.gz" -C ci_artifacts tz-debloater
 
       - name: Build Desktop Application (Tauri v2)
