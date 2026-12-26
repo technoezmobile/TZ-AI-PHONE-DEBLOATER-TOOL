@@ -1,5 +1,7 @@
 # TZ AI DEBLOATER TOOL
 
+[Website](https://technoezmobile.github.io/TZ-AI-PHONE-DEBLOATER-TOOL/) · [Download v2.0.0](https://technoezmobile.github.io/TZ-AI-PHONE-DEBLOATER-TOOL/download/) · [Release files](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/tag/v2.0.0)
+
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-teal.svg)](./LICENSE)
 [![Release: v1.1.0](https://img.shields.io/badge/Release-v1.1.0-emerald.svg)](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/tag/v1.1.0)
 [![CI: Multi-Platform](https://img.shields.io/badge/CI-Multi--Platform-blue.svg)](./.github/workflows/ci.yml)

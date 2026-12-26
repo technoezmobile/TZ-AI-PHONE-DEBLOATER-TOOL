@@ -1,0 +1,26 @@
+name: Attest verified v2.0.0 downloads
+on: workflow_dispatch
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify published bytes against the local release manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir release
+          cd release
+          gh release download v2.0.0 --repo "$GITHUB_REPOSITORY"
+          echo "08519b48e3e87dadd48b4aa34960cd1785ff4f562fb4c20720eba9c589acb7da  SHA256SUMS.txt" | sha256sum -c -
+          test "$(find . -type f | wc -l)" -eq 14
+          sha256sum --strict -c SHA256SUMS.txt
+      - uses: actions/attest@v4.2.2
+        with:
+          subject-path: 'release/*'
+          predicate-type: 'https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/attestations/release-integrity/v1'
+          predicate: '{"tag":"v2.0.0","manifestSha256":"08519b48e3e87dadd48b4aa34960cd1785ff4f562fb4c20720eba9c589acb7da","nativeBuildRun":51972963590,"verifiedFiles":13}'

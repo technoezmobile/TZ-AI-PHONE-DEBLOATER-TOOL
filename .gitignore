@@ -35,3 +35,6 @@ release_artifacts/
 *.njsproj
 *.sln
 *.sw?
+
+# Local preview of the standalone private website
+/site/

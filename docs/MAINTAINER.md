@@ -127,5 +127,5 @@ When bumping versions (e.g. `v1.1.0` -> `v1.2.0`):
 4. `src-tauri/src/bin/tz_debloater.rs`: `const VERSION: &str = "x.y.z";`
 5. `src/App.tsx` and `src/components/AboutNotices.tsx`: In-app version labels.
 6. `CHANGELOG.md`: New version header with dated changes.
-7. `site/`: Headers and download links.
+7. Push website changes to the private tz-debloater-website main branch, then run Publish website on main in the app repository. The workflow stages static files under the Pages project path. The local site/ directory is an ignored preview.
 

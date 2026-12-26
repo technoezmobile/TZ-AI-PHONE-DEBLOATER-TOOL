@@ -1,0 +1,45 @@
+name: Publish website
+on: workflow_dispatch
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: production-pages
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: technoezmobile/tz-debloater-website
+          ref: main
+          ssh-key: ${{ secrets.TZ_WEBSITE_READ_KEY }}
+          persist-credentials: false
+          path: source
+      - name: Stage static files at the project URL
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,shutil
+          root=Path('source')
+          for p in root.rglob('*'):
+              rel=p.relative_to(root)
+              if any(c.startswith('.') for c in rel.parts) or not p.is_file() or p.is_symlink(): continue
+              if p.suffix not in {'.html','.js','.css','.woff2','.webp','.svg','.xml','.png','.jpg','.ico'} and rel.as_posix()!='robots.txt': continue
+              dest=Path('public')/rel
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              if p.suffix in {'.html','.css','.js'}:
+                  s=p.read_text()
+                  s=re.sub(r"""(["']|url\()/(?=[a-zA-Z0-9#'"])""",r'\1/TZ-AI-PHONE-DEBLOATER-TOOL/',s)
+                  dest.write_text(s)
+              else: shutil.copyfile(p,dest)
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        id: deploy

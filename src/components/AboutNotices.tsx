@@ -127,7 +127,7 @@ const SURFACE_CONTENT: Record<
   },
 };
 
-const SITE_BASE = import.meta.env.DEV ? 'http://127.0.0.1:4173' : 'https://tzlabs.in/debloater';
+const SITE_BASE = import.meta.env.DEV ? 'http://127.0.0.1:4173' : 'https://technoezmobile.github.io/TZ-AI-PHONE-DEBLOATER-TOOL';
 
 const CREATOR_LINKS = [
   {
