@@ -18,26 +18,26 @@ Every release package is evaluated across six operational criteria. Windows pack
 
 ---
 
-## Release Artifacts Inventory (v1.1.0)
+## Release Artifacts Inventory (v2.0.0)
 
-All 11 official release packages are compiled, verified, and cataloged in [`release_artifacts/github-release/v1.1.0/`](../release_artifacts/github-release/v1.1.0/):
+The [v2.0.0 release](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/tag/v2.0.0) includes 11 native packages, the MCP server and the browser preview.
 
 ### Windows Packages (Verified Native Binaries)
-- [`TZ-AI-Debloater-Tool-v1.1.0-Setup.exe`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-Setup.exe) (NSIS Desktop Setup)
-- [`TZ-AI-Debloater-Tool-v1.1.0-x64.msi`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-x64.msi) (Enterprise WiX MSI)
-- [`TZ-AI-Debloater-Tool-v1.1.0-portable.exe`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-portable.exe) (Zero-Install Standalone Executable)
-- [`tz-debloater-v1.1.0-windows-x64.zip`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/tz-debloater-v1.1.0-windows-x64.zip) (Standalone CLI Archive)
+- [`TZ-AI-Debloater-Tool-v2.0.0-Setup.exe`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-Setup.exe) (NSIS Desktop Setup)
+- [`TZ-AI-Debloater-Tool-v2.0.0-x64.msi`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-x64.msi) (Enterprise WiX MSI)
+- [`TZ-AI-Debloater-Tool-v2.0.0-portable.exe`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-portable.exe) (Zero-Install Standalone Executable)
+- [`tz-debloater-v2.0.0-windows-x64.zip`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-debloater-v2.0.0-windows-x64.zip) (Standalone CLI Archive)
 
 ### macOS Packages (Verified Apple Silicon & Intel)
-- [`TZ-AI-Debloater-Tool-v1.1.0-aarch64.dmg`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-aarch64.dmg) (Apple Silicon DMG)
-- [`tz-debloater-v1.1.0-macos-aarch64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/tz-debloater-v1.1.0-macos-aarch64.tar.gz) (Apple Silicon CLI)
-- [`TZ-AI-Debloater-Tool-v1.1.0-x64.dmg`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-x64.dmg) (Intel Mac DMG)
-- [`tz-debloater-v1.1.0-macos-x64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/tz-debloater-v1.1.0-macos-x64.tar.gz) (Intel Mac CLI)
+- [`TZ-AI-Debloater-Tool-v2.0.0-aarch64.dmg`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-aarch64.dmg) (Apple Silicon DMG)
+- [`tz-debloater-v2.0.0-macos-aarch64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-debloater-v2.0.0-macos-aarch64.tar.gz) (Apple Silicon CLI)
+- [`TZ-AI-Debloater-Tool-v2.0.0-x64.dmg`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-x64.dmg) (Intel Mac DMG)
+- [`tz-debloater-v2.0.0-macos-x64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-debloater-v2.0.0-macos-x64.tar.gz) (Intel Mac CLI)
 
 ### Linux Packages (Verified x86_64 Packages & CLI)
-- [`TZ-AI-Debloater-Tool-v1.1.0-x64.AppImage`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-x64.AppImage) (Linux x86_64 AppImage)
-- [`tz-ai-debloater_1.1.0_amd64.deb`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/tz-ai-debloater_1.1.0_amd64.deb) (Debian / Ubuntu Package)
-- [`tz-debloater-v1.1.0-linux-x64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/tz-debloater-v1.1.0-linux-x64.tar.gz) (Linux x86_64 CLI)
+- [`TZ-AI-Debloater-Tool-v2.0.0-x64.AppImage`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-x64.AppImage) (Linux x86_64 AppImage)
+- [`tz-ai-debloater_2.0.0_amd64.deb`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-ai-debloater_2.0.0_amd64.deb) (Debian / Ubuntu Package)
+- [`tz-debloater-v2.0.0-linux-x64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-debloater-v2.0.0-linux-x64.tar.gz) (Linux x86_64 CLI)
 
 ---
 
@@ -54,7 +54,7 @@ All 11 official release packages are compiled, verified, and cataloged in [`rele
 ## Windows Installation
 
 ### 1. NSIS Desktop Setup (`.exe`) — Recommended
-1. Download **`TZ-AI-Debloater-Tool-v1.1.0-Setup.exe`** from [GitHub Releases](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases).
+1. Download **`TZ-AI-Debloater-Tool-v2.0.0-Setup.exe`** from [GitHub Releases](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases).
 2. Double-click the installer.
    > **Note on Windows SmartScreen**: As an open-source, unsigned community binary, Windows SmartScreen may present a *"Windows protected your PC"* notification. Click **More info** and select **Run anyway**.
 3. Complete the installation wizard. Shortcuts are created in the Start Menu and Desktop.
@@ -62,16 +62,16 @@ All 11 official release packages are compiled, verified, and cataloged in [`rele
 ### 2. Enterprise WiX MSI (`.msi`)
 For system administrators managing enterprise environments or deploying via Group Policy (GPO), Microsoft Intune, or SCCM:
 ```cmd
-msiexec /i TZ-AI-Debloater-Tool-v1.1.0-x64.msi /quiet /qn /norestart
+msiexec /i TZ-AI-Debloater-Tool-v2.0.0-x64.msi /quiet /qn /norestart
 ```
 
 ### 3. Portable Standalone (`.exe`)
 For field technicians running from a USB flash drive without administrative rights:
-1. Download **`TZ-AI-Debloater-Tool-v1.1.0-portable.exe`**.
+1. Download **`TZ-AI-Debloater-Tool-v2.0.0-portable.exe`**.
 2. Run directly from any folder or removable storage. All runtime dependencies are bundled.
 
 ### 4. Standalone Terminal CLI (`tz-debloater`)
-1. Download **`tz-debloater-v1.1.0-windows-x64.zip`**.
+1. Download **`tz-debloater-v2.0.0-windows-x64.zip`**.
 2. Extract `tz-debloater.exe` into a folder included in your system `PATH` (such as `C:\Windows\System32` or `%LOCALAPPDATA%\Programs\bin`).
 3. Open PowerShell or Command Prompt and run `tz-debloater doctor`.
 
@@ -81,8 +81,8 @@ For field technicians running from a USB flash drive without administrative righ
 
 ### 1. Desktop App (Apple Silicon & Intel)
 1. Download the corresponding DMG for your architecture:
-   - Apple Silicon (M1/M2/M3/M4): [`TZ-AI-Debloater-Tool-v1.1.0-aarch64.dmg`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-aarch64.dmg)
-   - Intel Macs: [`TZ-AI-Debloater-Tool-v1.1.0-x64.dmg`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-x64.dmg)
+   - Apple Silicon (M1/M2/M3/M4): [`TZ-AI-Debloater-Tool-v2.0.0-aarch64.dmg`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-aarch64.dmg)
+   - Intel Macs: [`TZ-AI-Debloater-Tool-v2.0.0-x64.dmg`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-x64.dmg)
 2. Open the DMG file and drag **TZ AI DEBLOATER TOOL** into your **Applications** folder.
 3. Because the release is open-source and unsigned with an Apple Developer certificate, macOS Gatekeeper may display a warning on first launch. To permit launch:
    - Right-click the app in `/Applications` and select **Open**, then click **Open** in the dialog.
@@ -93,11 +93,11 @@ For field technicians running from a USB flash drive without administrative righ
 
 ### 2. Standalone Terminal CLI
 1. Download the CLI tarball:
-   - Apple Silicon: [`tz-debloater-v1.1.0-macos-aarch64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/tz-debloater-v1.1.0-macos-aarch64.tar.gz)
-   - Intel Mac: [`tz-debloater-v1.1.0-macos-x64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/tz-debloater-v1.1.0-macos-x64.tar.gz)
+   - Apple Silicon: [`tz-debloater-v2.0.0-macos-aarch64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-debloater-v2.0.0-macos-aarch64.tar.gz)
+   - Intel Mac: [`tz-debloater-v2.0.0-macos-x64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-debloater-v2.0.0-macos-x64.tar.gz)
 2. Extract and copy to your system path:
    ```bash
-   tar -xzvf tz-debloater-v1.1.0-macos-*.tar.gz
+   tar -xzvf tz-debloater-v2.0.0-macos-*.tar.gz
    sudo cp tz-debloater /usr/local/bin/tz-debloater
    sudo chmod +x /usr/local/bin/tz-debloater
    tz-debloater doctor
@@ -109,26 +109,26 @@ For field technicians running from a USB flash drive without administrative righ
 
 ### 1. AppImage
 The AppImage runs on any modern Linux distribution without installation:
-1. Download [`TZ-AI-Debloater-Tool-v1.1.0-x64.AppImage`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-x64.AppImage).
+1. Download [`TZ-AI-Debloater-Tool-v2.0.0-x64.AppImage`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-x64.AppImage).
 2. Make it executable and run:
    ```bash
-   chmod +x TZ-AI-Debloater-Tool-v1.1.0-x64.AppImage
-   ./TZ-AI-Debloater-Tool-v1.1.0-x64.AppImage
+   chmod +x TZ-AI-Debloater-Tool-v2.0.0-x64.AppImage
+   ./TZ-AI-Debloater-Tool-v2.0.0-x64.AppImage
    ```
 
 ### 2. Debian / Ubuntu Package (`.deb`)
-1. Download [`tz-ai-debloater_1.1.0_amd64.deb`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/tz-ai-debloater_1.1.0_amd64.deb).
+1. Download [`tz-ai-debloater_2.0.0_amd64.deb`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-ai-debloater_2.0.0_amd64.deb).
 2. Install via dpkg:
    ```bash
-   sudo dpkg -i tz-ai-debloater_1.1.0_amd64.deb
+   sudo dpkg -i tz-ai-debloater_2.0.0_amd64.deb
    sudo apt-get install -f  # Resolves any missing webkit2gtk dependencies if required
    ```
 
 ### 3. Standalone Terminal CLI
-1. Download [`tz-debloater-v1.1.0-linux-x64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/tz-debloater-v1.1.0-linux-x64.tar.gz).
+1. Download [`tz-debloater-v2.0.0-linux-x64.tar.gz`](https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-debloater-v2.0.0-linux-x64.tar.gz).
 2. Extract and copy to `/usr/local/bin`:
    ```bash
-   tar -xzvf tz-debloater-v1.1.0-linux-x64.tar.gz
+   tar -xzvf tz-debloater-v2.0.0-linux-x64.tar.gz
    sudo cp tz-debloater /usr/local/bin/tz-debloater
    sudo chmod +x /usr/local/bin/tz-debloater
    tz-debloater doctor
@@ -157,11 +157,11 @@ Before executing any downloaded binaries, compare the computed SHA-256 hash agai
 
 ### Windows (PowerShell)
 ```powershell
-Get-FileHash -Algorithm SHA256 .\TZ-AI-Debloater-Tool-v1.1.0-Setup.exe
+Get-FileHash -Algorithm SHA256 .\TZ-AI-Debloater-Tool-v2.0.0-Setup.exe
 ```
 
 ### macOS / Linux
 ```bash
-shasum -a 256 TZ-AI-Debloater-v1.1.0*
+shasum -a 256 TZ-AI-Debloater-Tool-v2.0.0-*.dmg
 ```
 
