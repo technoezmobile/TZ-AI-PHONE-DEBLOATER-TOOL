@@ -1,0 +1,1077 @@
+/* ==========================================================================
+   TZ AUTOMATION STUDIO — UNIFIED GLASS, LAYOUT, SPACING & BUTTON SYSTEM
+   Mirrors dashboard tokens from Final Work/Source Code/src/app/studio-workspace.css
+   Applies consistently across ALL 43 public website routes (dark + light).
+   ========================================================================== */
+
+/* 1. Theme-matched translucent glass tokens */
+:root,
+:root[data-theme='dark'] {
+  --sg-bg: rgba(18, 22, 58, 0.24);
+  --sg-bg-subtle: rgba(18, 22, 58, 0.16);
+  --sg-bg-raised: rgba(24, 28, 72, 0.32);
+  --sg-bg-code: rgba(10, 14, 38, 0.38);
+  --sg-bg-overlay: rgba(12, 16, 46, 0.90);
+  --sg-border: rgba(255, 255, 255, 0.16);
+  --sg-border-strong: rgba(255, 255, 255, 0.26);
+  --sg-divider: rgba(214, 214, 244, 0.12);
+  --sg-blur: 16px;
+  --sg-blur-overlay: 24px;
+  --sg-sat: 138%;
+  --sg-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.18),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.03),
+    0 12px 30px rgba(8, 10, 32, 0.20);
+  --sg-shadow-hover:
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.06),
+    0 16px 38px rgba(8, 10, 32, 0.28);
+  --sg-btn-primary-bg:
+    linear-gradient(180deg, rgba(165, 180, 252, 0.24) 0%, rgba(99, 102, 241, 0.14) 100%),
+    rgba(79, 70, 229, 0.22);
+  --sg-btn-primary-bg-hover:
+    linear-gradient(180deg, rgba(199, 210, 254, 0.34) 0%, rgba(129, 140, 248, 0.22) 100%),
+    rgba(99, 102, 241, 0.30);
+  --sg-btn-primary-border: rgba(199, 210, 254, 0.34);
+  --sg-btn-primary-ink: #f8faff;
+  --sg-btn-sec-bg:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 100%);
+  --sg-btn-sec-bg-hover:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.04) 100%);
+  --sg-btn-sec-border: rgba(255, 255, 255, 0.20);
+  --sg-btn-ink: #f5f3ff;
+  --sg-active-bg:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(165, 180, 252, 0.06) 100%);
+  --sg-active-border: rgba(255, 255, 255, 0.28);
+  --sg-ring: rgba(165, 180, 252, 0.72);
+  --sg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Override public-site legacy solid surfaces */
+  --surface: var(--sg-bg);
+  --surface-alt: var(--sg-bg-raised);
+  --surface-hover: rgba(255, 255, 255, 0.07);
+  --glass-popover: var(--sg-bg-overlay);
+  --glass-border: var(--sg-border);
+  --glass-border-strong: var(--sg-border-strong);
+  --pub-ink-surface: var(--sg-bg);
+  --pub-ink-border: var(--sg-border);
+  --pub-bg-ambient:
+    radial-gradient(ellipse 46% 36% at 94% 10%, rgba(255, 158, 130, 0.68) 0%, rgba(232, 114, 188, 0.44) 44%, transparent 82%),
+    radial-gradient(ellipse 58% 44% at 30% 4%, rgba(148, 86, 255, 0.78) 0%, rgba(116, 78, 240, 0.40) 50%, transparent 82%),
+    radial-gradient(ellipse 52% 48% at 2% 58%, rgba(42, 118, 255, 0.78) 0%, rgba(56, 156, 255, 0.38) 50%, transparent 82%),
+    radial-gradient(ellipse 42% 32% at 42% 96%, rgba(34, 211, 238, 0.30) 0%, transparent 78%),
+    radial-gradient(ellipse 52% 42% at 96% 86%, rgba(186, 74, 210, 0.62) 0%, transparent 84%),
+    linear-gradient(142deg, #161240 0%, #0a1236 52%, #180b30 100%);
+}
+
+:root[data-theme='light'] {
+  --sg-bg: rgba(255, 255, 255, 0.24);
+  --sg-bg-subtle: rgba(255, 255, 255, 0.16);
+  --sg-bg-raised: rgba(255, 255, 255, 0.34);
+  --sg-bg-code: rgba(240, 238, 255, 0.48);
+  --sg-bg-overlay: rgba(246, 244, 255, 0.92);
+  --sg-border: rgba(255, 255, 255, 0.54);
+  --sg-border-strong: rgba(255, 255, 255, 0.74);
+  --sg-divider: rgba(58, 36, 120, 0.12);
+  --sg-blur: 16px;
+  --sg-blur-overlay: 24px;
+  --sg-sat: 138%;
+  --sg-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.74),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.18),
+    0 10px 26px rgba(32, 24, 72, 0.08);
+  --sg-shadow-hover:
+    inset 0 1px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.30),
+    0 16px 34px rgba(32, 24, 72, 0.13);
+  --sg-btn-primary-bg:
+    linear-gradient(180deg, rgba(129, 140, 248, 0.36) 0%, rgba(99, 102, 241, 0.24) 100%),
+    rgba(255, 255, 255, 0.26);
+  --sg-btn-primary-bg-hover:
+    linear-gradient(180deg, rgba(129, 140, 248, 0.48) 0%, rgba(99, 102, 241, 0.34) 100%),
+    rgba(255, 255, 255, 0.36);
+  --sg-btn-primary-border: rgba(99, 102, 241, 0.40);
+  --sg-btn-primary-ink: #14102b;
+  --sg-btn-sec-bg:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.14) 100%);
+  --sg-btn-sec-bg-hover:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.50) 0%, rgba(255, 255, 255, 0.24) 100%);
+  --sg-btn-sec-border: rgba(255, 255, 255, 0.62);
+  --sg-btn-ink: #14102b;
+  --sg-active-bg:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.20) 100%);
+  --sg-active-border: rgba(255, 255, 255, 0.72);
+  --sg-ring: rgba(79, 58, 184, 0.64);
+
+  --surface: var(--sg-bg);
+  --surface-alt: var(--sg-bg-raised);
+  --surface-hover: rgba(255, 255, 255, 0.28);
+  --glass-popover: var(--sg-bg-overlay);
+  --glass-border: var(--sg-border);
+  --glass-border-strong: var(--sg-border-strong);
+  --pub-ink-surface: var(--sg-bg);
+  --pub-ink-border: var(--sg-border);
+  --pub-bg-ambient:
+    radial-gradient(ellipse 50% 40% at 92% 10%, rgba(245, 152, 118, 0.76) 0%, rgba(232, 128, 186, 0.48) 46%, transparent 78%),
+    radial-gradient(ellipse 56% 42% at 22% 4%, rgba(128, 96, 248, 0.72) 0%, rgba(156, 130, 255, 0.42) 48%, transparent 78%),
+    radial-gradient(ellipse 52% 48% at 4% 62%, rgba(66, 136, 252, 0.74) 0%, rgba(104, 174, 255, 0.44) 48%, transparent 80%),
+    radial-gradient(ellipse 46% 38% at 38% 92%, rgba(56, 192, 212, 0.50) 0%, transparent 78%),
+    radial-gradient(ellipse 50% 42% at 94% 84%, rgba(208, 112, 224, 0.60) 0%, transparent 80%),
+    linear-gradient(138deg, #bfb9f4 0%, #a8c9f8 48%, #d7b2ea 100%);
+}
+
+/* 2. Global ambient background stays pinned & visible behind glass on ALL routes */
+body.pub-body {
+  background: transparent;
+}
+body.pub-body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--pub-bg-ambient);
+  pointer-events: none;
+}
+
+/* 3. Open edge-to-edge header: big TZ Studio brand far-left, compact glass nav pill centered, Theme + Sign in far-right */
+.pub-header {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 120 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  pointer-events: none;
+}
+.pub-header-inner {
+  pointer-events: none;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 84px !important;
+  margin: 0 !important;
+  padding: 16px clamp(20px, 3vw, 44px) 0 !important;
+  display: grid !important;
+  grid-template-columns: 1fr auto 1fr !important;
+  align-items: center !important;
+  gap: 16px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.pub-brand-wrap,
+.pub-nav-links,
+.pub-header-actions {
+  pointer-events: auto;
+}
+.pub-brand-wrap {
+  justify-self: start;
+}
+.pub-header .bay-brand {
+  gap: 14px !important;
+  font-size: 1.32rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  text-decoration: none;
+}
+.pub-header .bay-mark {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 13px !important;
+  box-shadow: 0 8px 22px rgba(8, 12, 36, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.pub-header .bay-brand-name {
+  white-space: nowrap;
+  color: var(--text);
+  text-shadow: 0 2px 12px rgba(8, 12, 36, 0.28);
+}
+:root[data-theme='light'] .pub-header .bay-brand-name {
+  color: #14102b;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.45);
+}
+.pub-nav-links {
+  justify-self: center;
+  padding: 5px 8px !important;
+  gap: 4px !important;
+  border-radius: 999px !important;
+  background: var(--sg-bg) !important;
+  border: 1px solid var(--sg-border-strong) !important;
+  box-shadow: var(--sg-shadow) !important;
+  backdrop-filter: blur(var(--sg-blur)) saturate(var(--sg-sat)) !important;
+  -webkit-backdrop-filter: blur(var(--sg-blur)) saturate(var(--sg-sat)) !important;
+}
+.pub-header-actions {
+  justify-self: end;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+.pub-header-actions .pub-animated-theme-btn {
+  width: 42px !important;
+  height: 42px !important;
+  flex: 0 0 42px !important;
+}
+.pub-header-actions .pub-ihb-btn,
+.pub-header-actions .pub-signin-btn {
+  min-height: 42px !important;
+  padding: 0 1.4rem !important;
+}
+.pub-nav-popover,
+.pub-mobile-sheet {
+  z-index: 200 !important;
+  background: var(--sg-bg-overlay) !important;
+  border: 1px solid var(--sg-border-strong) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--sg-shadow-hover) !important;
+  backdrop-filter: blur(var(--sg-blur-overlay)) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(var(--sg-blur-overlay)) saturate(155%) !important;
+}
+.pub-nav-drop-item {
+  border-radius: 12px !important;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms var(--sg-ease);
+}
+.pub-nav-drop-item:hover {
+  background: var(--sg-active-bg) !important;
+  border-color: var(--sg-border) !important;
+}
+
+/* 4. Global subpage spacing & layout rhythm (fixes crowding under fixed pill navbar!) */
+.pub-main:not(.pub-main-home) {
+  width: min(1240px, 100%) !important;
+  margin: 0 auto !important;
+  padding: 108px clamp(20px, 3vw, 40px) 88px !important;
+}
+.pub-page-head {
+  padding: 8px 0 28px !important;
+  margin-bottom: 24px !important;
+}
+.pub-page-head h1 {
+  margin-top: 10px;
+  line-height: 1.07 !important;
+  letter-spacing: -0.025em;
+}
+.pub-page-head .pub-section-lead {
+  margin-top: 14px !important;
+  max-width: 68ch !important;
+  line-height: 1.62 !important;
+}
+.pub-page-head .actions-row {
+  margin-top: 22px !important;
+  gap: 12px !important;
+}
+.pub-section {
+  margin-top: 38px !important;
+}
+.pub-section-head {
+  margin-bottom: 22px !important;
+}
+
+/* Docs 3-column layout: balanced widths, sticky frosted sidebars & crisp breathing room */
+.pub-docs-shell {
+  display: grid !important;
+  grid-template-columns: 248px minmax(0, 1fr) 220px !important;
+  gap: 24px !important;
+  align-items: start !important;
+  margin-top: 8px !important;
+}
+.pub-docs-sidebar,
+.pub-docs-toc {
+  position: sticky !important;
+  top: 102px !important;
+  padding: 18px !important;
+  border-radius: 20px !important;
+}
+.pub-docs-main {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 22px !important;
+  min-width: 0;
+}
+.pub-doc-sec {
+  padding: 28px 30px !important;
+  border-radius: 22px !important;
+}
+.pub-doc-sec h2 {
+  margin-bottom: 14px !important;
+}
+.pub-doc-sec p {
+  line-height: 1.65 !important;
+}
+.pub-docs-nav-link {
+  border-radius: 10px !important;
+  padding: 7px 11px !important;
+  transition: background 150ms ease, color 150ms ease;
+}
+.pub-docs-nav-link.is-active,
+.pub-docs-nav-link.is-current {
+  background: var(--sg-active-bg) !important;
+  border: 1px solid var(--sg-active-border) !important;
+}
+
+/* Legal 2-column shell (/cookies, /privacy, /terms) */
+.pub-legal-shell {
+  gap: 28px !important;
+  align-items: start !important;
+}
+.pub-legal-nav {
+  position: sticky !important;
+  top: 102px !important;
+}
+.pub-legal-article {
+  padding: 32px 36px !important;
+  border-radius: 22px !important;
+}
+.pub-legal-draft-box {
+  padding: 16px 18px !important;
+  border-radius: 16px !important;
+}
+
+/* 5. Universal translucent crystal glass for ALL cards, panels, sections & containers */
+.card,
+.pub-card-pad,
+.pub-doc-sec,
+.pub-docs-sidebar,
+.pub-docs-toc,
+.pub-legal-article,
+.pub-legal-draft-box,
+.pub-t1-card,
+.pub-bp-shell,
+.pub-bp-artifact,
+.pub-beam-canvas,
+.pub-beam-card-single,
+.pub-jahed-card,
+.pub-int-card,
+.pub-terminal,
+.pub-faq-item,
+.pub-kb-card,
+.pub-changelog-item,
+.pub-contact-card,
+.pub-runtime-card,
+.pub-stage-card,
+.pub-showcase-frame,
+.pub-wf-ink-panel,
+.pub-table-wrap,
+.pub-code-block,
+.pub-feature-tab-panel,
+.ib-frame {
+  background: var(--sg-bg) !important;
+  border: 1px solid var(--sg-border) !important;
+  box-shadow: var(--sg-shadow) !important;
+  backdrop-filter: blur(var(--sg-blur)) saturate(var(--sg-sat)) !important;
+  -webkit-backdrop-filter: blur(var(--sg-blur)) saturate(var(--sg-sat)) !important;
+}
+
+/* Inner nested boxes stay lighter (avoid stacked dark muddiness & double blur!) */
+.pub-bp-art-box,
+.pub-terminal-output,
+.pub-code-pre,
+.pub-t1-decorator,
+.pub-t1-icon-box,
+.pub-beam-node .pub-beam-icon,
+.pub-doc-sec .pub-code-block,
+.pub-legal-article .pub-table-wrap,
+.pub-legal-card-row {
+  background: var(--sg-bg-subtle) !important;
+  border: 1px solid var(--sg-divider) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+}
+.pub-code-pre,
+.pub-terminal-output,
+.pub-code-block {
+  border-radius: 14px !important;
+}
+.pub-table-wrap {
+  border-radius: 16px !important;
+  overflow-x: auto;
+}
+.pub-table th,
+.pub-table td {
+  border-bottom: 1px solid var(--sg-divider) !important;
+  padding: 12px 14px !important;
+}
+.pub-code-block {
+  margin-top: 16px !important;
+}
+.pub-t1-card,
+.pub-int-card,
+.pub-contact-card,
+.pub-kb-card,
+.pub-faq-item,
+.pub-bp-artifact,
+.pub-beam-canvas,
+.pub-stage-card {
+  border-radius: 20px !important;
+}
+.pub-t1-card {
+  padding: 28px 24px !important;
+  transition: transform 200ms var(--sg-ease), box-shadow 200ms ease, border-color 200ms ease;
+}
+.pub-t1-card:hover,
+.pub-int-card:hover,
+.pub-jahed-card:hover {
+  border-color: var(--sg-border-strong) !important;
+  box-shadow: var(--sg-shadow-hover) !important;
+  transform: translateY(-2px);
+}
+.pub-int-grid {
+  gap: 20px !important;
+  margin-top: 20px !important;
+}
+.pub-int-card {
+  padding: 24px !important;
+}
+.pub-faq-item {
+  padding: 4px 20px !important;
+  margin-bottom: 12px !important;
+}
+.pub-bp-shell {
+  padding: 24px !important;
+  border-radius: 24px !important;
+}
+.pub-bp-artifact {
+  padding: 22px 24px !important;
+}
+.pub-card-pad {
+  padding: 24px 28px !important;
+  border-radius: 22px !important;
+}
+.pub-beam-canvas {
+  padding: 32px 24px !important;
+}
+
+/* Light-mode text crispness over bright jewel-pastel glass */
+:root[data-theme='light'] .pub-doc-sec,
+:root[data-theme='light'] .pub-docs-sidebar,
+:root[data-theme='light'] .pub-docs-toc,
+:root[data-theme='light'] .pub-legal-article,
+:root[data-theme='light'] .pub-t1-card,
+:root[data-theme='light'] .pub-int-card,
+:root[data-theme='light'] .pub-bp-shell,
+:root[data-theme='light'] .pub-bp-artifact,
+:root[data-theme='light'] .pub-beam-canvas,
+:root[data-theme='light'] .pub-terminal,
+:root[data-theme='light'] .pub-faq-item,
+:root[data-theme='light'] .ib-frame,
+:root[data-theme='light'] .pub-code-pre code {
+  color: #14102b;
+}
+:root[data-theme='light'] .pub-doc-sec p,
+:root[data-theme='light'] .pub-legal-article p,
+:root[data-theme='light'] .pub-t1-card .muted,
+:root[data-theme='light'] .pub-int-card .muted,
+:root[data-theme='light'] .muted {
+  color: #2f2652;
+}
+
+/* 6. DASHBOARD-MATCHED GLASS BUTTON SYSTEM (replaces flat black/opaque pills!) */
+.pub-ihb-btn,
+.btn-primary,
+.btn-secondary,
+.btn-quiet,
+.pub-signin-btn,
+.pub-quickstart-btn,
+.pub-copy-btn,
+.pub-int-tab,
+.pub-bp-mode-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.45rem !important;
+  height: auto !important;
+  min-height: 2.375rem !important;
+  padding: 0 1.45rem !important;
+  border-radius: 9999px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  transition: transform 180ms var(--sg-ease), background 180ms ease, border-color 180ms ease, box-shadow 180ms ease !important;
+  box-shadow: var(--sg-shadow) !important;
+  overflow: hidden;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Primary CTA (Sign in, Launch Template, Explore) — luminous crystal glass pill */
+.pub-ihb-btn:not(.is-teal),
+.btn-primary,
+.pub-signin-btn {
+  background: var(--sg-btn-primary-bg) !important;
+  border: 1px solid var(--sg-btn-primary-border) !important;
+  color: var(--sg-btn-primary-ink) !important;
+}
+.pub-ihb-btn:not(.is-teal):hover,
+.btn-primary:hover,
+.pub-signin-btn:hover {
+  background: var(--sg-btn-primary-bg-hover) !important;
+  border-color: var(--sg-border-strong) !important;
+  box-shadow: var(--sg-shadow-hover) !important;
+  transform: translateY(-1px);
+}
+
+/* Secondary / Quickstart CTA — neutral translucent frosted glass pill */
+.pub-ihb-btn.is-teal,
+.btn-secondary,
+.pub-quickstart-btn {
+  background: var(--sg-btn-sec-bg) !important;
+  border: 1px solid var(--sg-btn-sec-border) !important;
+  color: var(--sg-btn-ink) !important;
+}
+.pub-ihb-btn.is-teal:hover,
+.btn-secondary:hover,
+.pub-quickstart-btn:hover {
+  background: var(--sg-btn-sec-bg-hover) !important;
+  border-color: var(--sg-border-strong) !important;
+  transform: translateY(-1px);
+}
+
+/* Restore FULL InteractiveHoverButton animation on hover/focus/active while keeping resting state pure glass */
+.pub-ihb-btn {
+  --_ihb-fill: #f5f3ff;
+  --_ihb-hover-fg: #0c102b;
+  --_ihb-hover-border: rgba(255, 255, 255, 0.85);
+}
+.pub-ihb-btn.is-teal {
+  --_ihb-fill: #38bdf8;
+  --_ihb-hover-fg: #071226;
+  --_ihb-hover-border: #7dd3fc;
+}
+:root[data-theme='light'] .pub-ihb-btn:not(.is-teal) {
+  --_ihb-fill: #14102b;
+  --_ihb-hover-fg: #ffffff;
+  --_ihb-hover-border: #14102b;
+}
+:root[data-theme='light'] .pub-ihb-btn.is-teal {
+  --_ihb-fill: #4f46e5;
+  --_ihb-hover-fg: #ffffff;
+  --_ihb-hover-border: #4338ca;
+}
+
+.pub-ihb-btn .pub-ihb-dot {
+  display: block !important;
+  position: absolute !important;
+  left: 16px !important;
+  top: 50% !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 999px !important;
+  background: var(--_ihb-fill) !important;
+  opacity: 0 !important;
+  transform: translateY(-50%) scale(0.4) !important;
+  transition: left 300ms cubic-bezier(0.22, 1, 0.36, 1), top 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), height 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+}
+.pub-ihb-btn .pub-ihb-default {
+  position: relative !important;
+  z-index: 2 !important;
+  display: inline-block !important;
+  transform: translateX(0) !important;
+  opacity: 1 !important;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease !important;
+}
+.pub-ihb-btn .pub-ihb-hover {
+  display: inline-flex !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 3 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  color: var(--_ihb-hover-fg) !important;
+  opacity: 0 !important;
+  transform: translateX(36px) !important;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease !important;
+  pointer-events: none !important;
+}
+
+.pub-ihb-btn:hover,
+.pub-ihb-btn:focus-visible,
+.pub-ihb-btn:active {
+  border-color: var(--_ihb-hover-border) !important;
+  box-shadow: var(--sg-shadow-hover) !important;
+}
+.pub-ihb-btn:hover .pub-ihb-dot,
+.pub-ihb-btn:focus-visible .pub-ihb-dot,
+.pub-ihb-btn:active .pub-ihb-dot {
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 1 !important;
+  transform: translateY(0) scale(1.14) !important;
+}
+.pub-ihb-btn:hover .pub-ihb-default,
+.pub-ihb-btn:focus-visible .pub-ihb-default,
+.pub-ihb-btn:active .pub-ihb-default {
+  transform: translateX(38px) !important;
+  opacity: 0 !important;
+}
+.pub-ihb-btn:hover .pub-ihb-hover,
+.pub-ihb-btn:focus-visible .pub-ihb-hover,
+.pub-ihb-btn:active .pub-ihb-hover {
+  transform: translateX(0) !important;
+  opacity: 1 !important;
+}
+.pub-ihb-btn .pub-ihb-rest {
+  position: relative !important;
+  transform: none !important;
+  opacity: 1 !important;
+  color: inherit !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.45rem !important;
+}
+
+/* Convert ALL website buttons (white CTA, rainbow button, btn-primary, btn-secondary, copy)
+   to the exact same frosted glass resting state + luminous expanding hover wipe & rainbow rim! */
+.pub-white-cta,
+.pub-rainbow-btn,
+.pub-rainbow-cta,
+[data-rainbow-btn] {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.45rem !important;
+  min-height: 2.375rem !important;
+  padding: 0 1.45rem !important;
+  border-radius: 9999px !important;
+  background: var(--sg-btn-sec-bg) !important;
+  border: 1px solid var(--sg-btn-sec-border) !important;
+  color: var(--sg-btn-ink) !important;
+  box-shadow: var(--sg-shadow) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  text-decoration: none !important;
+  font-weight: 600 !important;
+  overflow: hidden !important;
+  animation: none !important;
+  isolation: isolate;
+  transition: transform 220ms var(--sg-ease), border-color 260ms ease, color 240ms ease, box-shadow 260ms ease !important;
+}
+:is(.btn-primary, .btn-secondary, .pub-signin-btn, .pub-quickstart-btn, .pub-copy-btn) {
+  position: relative !important;
+  overflow: hidden !important;
+  isolation: isolate;
+  transition: transform 220ms var(--sg-ease), border-color 260ms ease, color 240ms ease, box-shadow 260ms ease !important;
+}
+:is(.btn-primary, .btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-signin-btn, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn]) > * {
+  position: relative;
+  z-index: 2;
+}
+:is(.btn-primary, .btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-signin-btn, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn])::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  left: 16px !important;
+  top: 50% !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 999px !important;
+  background: #38bdf8 !important;
+  opacity: 0 !important;
+  transform: translateY(-50%) scale(0.4) !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  transition: left 300ms cubic-bezier(0.22, 1, 0.36, 1), top 300ms cubic-bezier(0.22, 1, 0.36, 1), width 300ms cubic-bezier(0.22, 1, 0.36, 1), height 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease !important;
+}
+:is(.btn-primary, .pub-signin-btn)::before {
+  background: #f5f3ff !important;
+}
+:root[data-theme='light'] :is(.btn-primary, .pub-signin-btn)::before {
+  background: #14102b !important;
+}
+:root[data-theme='light'] :is(.btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn])::before {
+  background: #4f46e5 !important;
+}
+:is(.btn-primary, .btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-signin-btn, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn])::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  left: 10% !important;
+  right: 10% !important;
+  bottom: 0 !important;
+  height: 2px !important;
+  background: linear-gradient(90deg, #818cf8, #a855f7, #f472b6, #38bdf8, #818cf8) !important;
+  opacity: 0 !important;
+  z-index: 3 !important;
+  pointer-events: none !important;
+  transition: opacity 220ms ease !important;
+}
+:is(.btn-primary, .btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-signin-btn, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn]):hover::before,
+:is(.btn-primary, .btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-signin-btn, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn]):focus-visible::before {
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 1 !important;
+  transform: translateY(0) scale(1.14) !important;
+}
+:is(.btn-primary, .btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-signin-btn, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn]):hover::after,
+:is(.btn-primary, .btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-signin-btn, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn]):focus-visible::after {
+  opacity: 1 !important;
+}
+:is(.btn-primary, .pub-signin-btn):hover,
+:is(.btn-primary, .pub-signin-btn):focus-visible {
+  color: #0c102b !important;
+  border-color: rgba(255, 255, 255, 0.85) !important;
+  box-shadow: var(--sg-shadow-hover) !important;
+  transform: translateY(-1px);
+}
+:is(.btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn]):hover,
+:is(.btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn]):focus-visible {
+  color: #071226 !important;
+  border-color: #7dd3fc !important;
+  box-shadow: var(--sg-shadow-hover) !important;
+  transform: translateY(-1px);
+}
+:root[data-theme='light'] :is(.btn-primary, .btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-signin-btn, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn]):hover,
+:root[data-theme='light'] :is(.btn-primary, .btn-secondary, .pub-white-cta, .pub-rainbow-btn, .pub-rainbow-cta, .pub-signin-btn, .pub-quickstart-btn, .pub-copy-btn, [data-rainbow-btn]):focus-visible {
+  color: #ffffff !important;
+}
+
+/* Liquid glass emblem card on /about: always show clean translucent dark/light canvas backing */
+.pub-lg-card,
+.pub-lg-stage,
+.pub-lg-canvas-wrap {
+  background: var(--sg-bg) !important;
+  border: 1px solid var(--sg-border) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--sg-shadow) !important;
+  backdrop-filter: blur(var(--sg-blur)) saturate(var(--sg-sat)) !important;
+  -webkit-backdrop-filter: blur(var(--sg-blur)) saturate(var(--sg-sat)) !important;
+}
+
+/* Hide mobile Docs drawer toggle on desktop */
+@media (min-width: 961px) {
+  .pub-sidebar-mobile-toggle,
+  .pub-docs-dir-toggle,
+  .pub-docs-toggle,
+  [data-docs-dir-toggle] {
+    display: none !important;
+  }
+}
+
+/* Force liquid-glass emblem fallback & dark/light translucent stage on /about */
+.pub-lg-stage {
+  background: var(--sg-bg-subtle) !important;
+  overflow: hidden !important;
+}
+.pub-lg-stage .pub-lg-canvas {
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.pub-lg-stage[data-lg-ready='true'] .pub-lg-canvas {
+  opacity: 1;
+}
+.pub-lg-stage:not([data-lg-ready='true']) .pub-lg-fallback-mark {
+  opacity: 1 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  inset: 0;
+}
+.pub-lg-stage .pub-lg-fallback-tile {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Quiet / Copy buttons */
+.btn-quiet,
+.pub-copy-btn {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--sg-btn-ink) !important;
+  box-shadow: none !important;
+  min-height: 2.125rem !important;
+  padding: 0 0.85rem !important;
+}
+.pub-copy-btn {
+  border-color: var(--sg-border) !important;
+  background: var(--sg-btn-sec-bg) !important;
+  min-height: 1.9rem !important;
+  padding: 0 0.75rem !important;
+}
+.btn-quiet:hover,
+.pub-copy-btn:hover {
+  background: var(--sg-btn-sec-bg-hover) !important;
+  border-color: var(--sg-border) !important;
+}
+.pub-nav-links > .btn-quiet.is-current,
+.pub-nav-trigger[aria-expanded='true'] {
+  background: var(--sg-active-bg) !important;
+  border: 1px solid var(--sg-active-border) !important;
+}
+
+/* Segmented tabs (ONLY active tab gets the glass fill & border — matches dashboard fix!) */
+.pub-int-tabs,
+.pub-bp-view-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  border-radius: 9999px !important;
+  background: var(--sg-bg-subtle) !important;
+  border: 1px solid var(--sg-border) !important;
+  backdrop-filter: blur(12px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(130%) !important;
+}
+.pub-int-tab,
+.pub-bp-mode-btn {
+  min-height: 2rem !important;
+  padding: 0 0.9rem !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.pub-int-tab.is-active,
+.pub-bp-mode-btn.is-active {
+  background: var(--sg-active-bg) !important;
+  border: 1px solid var(--sg-active-border) !important;
+  box-shadow: var(--sg-shadow) !important;
+}
+
+/* Circular icon buttons (theme toggle, footer socials, hamburger) */
+.pub-animated-theme-btn,
+.beam-footer-social-btn,
+.pub-ham-btn {
+  background: var(--sg-btn-sec-bg) !important;
+  border: 1px solid var(--sg-btn-sec-border) !important;
+  border-radius: 9999px !important;
+  box-shadow: var(--sg-shadow) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  transition: transform 180ms var(--sg-ease), background 180ms ease, border-color 180ms ease !important;
+}
+.pub-animated-theme-btn:hover,
+.beam-footer-social-btn:hover,
+.pub-ham-btn:hover {
+  background: var(--sg-btn-sec-bg-hover) !important;
+  border-color: var(--sg-border-strong) !important;
+  transform: scale(1.04);
+}
+.pub-ihb-btn:active,
+.btn-primary:active,
+.btn-secondary:active,
+.pub-animated-theme-btn:active,
+.beam-footer-social-btn:active,
+.pub-copy-btn:active {
+  transform: scale(0.95) !important;
+}
+.pub-ihb-btn:focus-visible,
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.btn-quiet:focus-visible,
+.pub-animated-theme-btn:focus-visible {
+  outline: 2px solid var(--sg-ring) !important;
+  outline-offset: 2px !important;
+}
+
+/* Large Hero CTAs stay balanced */
+.pub-hero-actions .pub-ihb-btn,
+.pub-hero-actions .pub-btn-hero {
+  min-height: 2.75rem !important;
+  padding: 0 1.4rem !important;
+  font-size: 0.92rem !important;
+}
+
+/* Automation Hub center card & status pill spacing/glass polish */
+.pub-velaris-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 7px 18px !important;
+  min-height: 32px !important;
+  border-radius: 999px !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  line-height: 1.2 !important;
+  background: rgba(165, 180, 252, 0.14) !important;
+  border: 1px solid rgba(199, 210, 254, 0.30) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20) !important;
+  backdrop-filter: blur(12px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
+}
+.pub-ah-center-card {
+  width: min(504px, calc(100% - 48px)) !important;
+  max-width: 504px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 28px 32px !important;
+  border-radius: 26px !important;
+  background: var(--sg-bg-raised) !important;
+  border: 1px solid var(--sg-border-strong) !important;
+  outline: none !important;
+  box-shadow: var(--sg-shadow-hover) !important;
+  backdrop-filter: blur(22px) saturate(142%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(142%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 11px !important;
+}
+.pub-ah-center-card::before,
+.pub-ah-center-card::after {
+  display: none !important;
+}
+.pub-ah-center-card h2 {
+  margin: 0 !important;
+  font-size: clamp(1.45rem, 2.2vw, 1.85rem) !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.025em !important;
+  text-wrap: balance !important;
+}
+.pub-ah-center-card p {
+  margin: 0 !important;
+  max-width: 44ch !important;
+  line-height: 1.54 !important;
+  font-size: 0.9rem !important;
+}
+.pub-ah-badge {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 !important;
+  letter-spacing: 0.03em;
+  font-size: 0.78rem !important;
+  color: #a5b4fc !important;
+}
+:root[data-theme='light'] .pub-ah-badge {
+  color: #4338ca !important;
+}
+.pub-ah-active-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  min-height: 36px !important;
+  padding: 8px 18px !important;
+  margin: 4px 0 2px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(165, 180, 252, 0.20) 0%, rgba(99, 102, 241, 0.12) 100%) !important;
+  border: 1px solid rgba(165, 180, 252, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(8, 12, 36, 0.18) !important;
+  color: #f5f3ff !important;
+  font-size: 0.80rem !important;
+  font-weight: 550 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.005em !important;
+  max-width: 100%;
+  white-space: nowrap !important;
+  text-align: center;
+}
+.pub-ah-center-card .actions-row {
+  margin-top: 6px !important;
+  gap: 12px !important;
+  flex-wrap: nowrap !important;
+}
+@media (max-width: 560px) {
+  .pub-ah-active-pill {
+    white-space: normal !important;
+  }
+}
+:root[data-theme='light'] .pub-ah-active-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(224, 231, 255, 0.38) 100%) !important;
+  border-color: rgba(79, 70, 229, 0.28) !important;
+  color: #14102b !important;
+}
+.pub-ah-dot {
+  width: 8px !important;
+  height: 8px !important;
+  flex: 0 0 8px !important;
+  border-radius: 999px !important;
+  background: #38bdf8 !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.24) !important;
+}
+:root[data-theme='light'] .pub-ah-dot {
+  background: #4f46e5 !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.20) !important;
+}
+
+/* 7. Responsive stacking on tablet & mobile */
+@media (max-width: 960px) {
+  .pub-nav-links.pub-desktop-only {
+    display: none !important;
+  }
+  .pub-header-inner {
+    grid-template-columns: auto auto !important;
+    min-height: 68px !important;
+    padding: 12px 16px 0 !important;
+  }
+  .pub-header .bay-mark {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+  }
+  .pub-header .bay-brand-name {
+    font-size: 1.02rem !important;
+  }
+}
+@media (max-width: 1080px) {
+  .pub-docs-shell {
+    grid-template-columns: 220px minmax(0, 1fr) !important;
+  }
+  .pub-docs-toc {
+    display: none !important;
+  }
+}
+@media (max-width: 960px) {
+  .pub-main:not(.pub-main-home) {
+    padding: 96px 18px 72px !important;
+  }
+  .pub-docs-shell {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .pub-docs-sidebar,
+  .pub-legal-nav {
+    position: static !important;
+  }
+  .pub-doc-sec,
+  .pub-legal-article {
+    padding: 22px 20px !important;
+  }
+  .pub-hero-stage {
+    padding: 96px 0 28px !important;
+  }
+}
+
+/* Reduced motion & transparency accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .pub-ihb-btn,
+  .btn-primary,
+  .btn-secondary,
+  .pub-t1-card,
+  .pub-int-card,
+  .pub-animated-theme-btn {
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pub-header-inner,
+  .pub-nav-popover,
+  .card,
+  .pub-doc-sec,
+  .pub-docs-sidebar,
+  .pub-docs-toc,
+  .pub-legal-article,
+  .pub-t1-card,
+  .pub-bp-shell {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--sg-bg-overlay) !important;
+  }
+}

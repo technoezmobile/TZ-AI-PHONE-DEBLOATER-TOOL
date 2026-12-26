@@ -1,6 +1,16 @@
-import React, { useState, useMemo } from 'react';
-import { Search, X, ShieldAlert, ShieldCheck, AlertTriangle, Package, Check, Info } from 'lucide-react';
-import { DeviceInfo, AndroidUser, DevicePackage, AndroidPackageType } from '../types';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  Search,
+  X,
+  ShieldAlert,
+  Package,
+  Check,
+  Copy,
+  Terminal,
+  RotateCcw,
+} from 'lucide-react';
+import { DeviceInfo, AndroidUser, DevicePackage } from '../types';
 
 interface Props {
   isOpen: boolean;
@@ -9,6 +19,8 @@ interface Props {
   user: AndroidUser | null;
   packages: DevicePackage[];
 }
+
+type FilterTab = 'all' | 'candidates' | 'system' | 'review' | 'protected' | 'removed';
 
 const ROM_UTILITIES = new Set([
   'com.miui.compass',
@@ -22,8 +34,21 @@ const ROM_UTILITIES = new Set([
   'com.sec.android.app.popupcalculator',
   'com.samsung.android.app.notes',
   'com.google.android.calculator',
-  'com.google.android.deskclock'
+  'com.google.android.deskclock',
 ]);
+
+const CLI_CMD = 'tz-debloater scan --json --user 0';
+
+const isSystemPackage = (p: DevicePackage) =>
+  p.package_type === 'System' ||
+  p.package_type === 'UpdatedSystem' ||
+  (p.list_category || '').toLowerCase() === 'oem' ||
+  p.package_id.startsWith('com.mediatek.') ||
+  p.package_id.startsWith('vendor.mediatek.') ||
+  p.package_id.startsWith('com.miui.') ||
+  p.package_id.startsWith('com.xiaomi.') ||
+  p.package_id.startsWith('com.sec.') ||
+  p.package_id.startsWith('com.samsung.');
 
 export const CandidateListModal: React.FC<Props> = ({
   isOpen,
@@ -33,13 +58,25 @@ export const CandidateListModal: React.FC<Props> = ({
   packages,
 }) => {
   const [search, setSearch] = useState('');
-  const [filterTab, setFilterTab] = useState<'all' | 'candidates' | 'system' | 'review' | 'protected' | 'removed'>('all');
+  const [filterTab, setFilterTab] = useState<FilterTab>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedCli, setCopiedCli] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    window.setTimeout(() => searchRef.current?.focus(), 40);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   const stats = useMemo(() => {
     let candidates = 0;
     let system = 0;
-    let reviewCount = 0;
+    let review = 0;
     let protectedCount = 0;
     let removed = 0;
 
@@ -48,309 +85,274 @@ export const CandidateListModal: React.FC<Props> = ({
         removed++;
         continue;
       }
-      if (p.removal_eligibility === 'Protected') {
-        protectedCount++;
-      } else if (p.removal_eligibility === 'Eligible') {
-        candidates++;
-      } else {
-        reviewCount++;
-      }
-
-      const isSys =
-        p.package_type === 'System' ||
-        p.package_type === 'UpdatedSystem' ||
-        (p.list_category || '').toLowerCase() === 'oem' ||
-        p.package_id.startsWith('com.mediatek.') ||
-        p.package_id.startsWith('vendor.mediatek.') ||
-        p.package_id.startsWith('com.miui.') ||
-        p.package_id.startsWith('com.xiaomi.') ||
-        p.package_id.startsWith('com.sec.') ||
-        p.package_id.startsWith('com.samsung.');
-      if (isSys) {
-        system++;
-      }
+      if (p.removal_eligibility === 'Protected') protectedCount++;
+      else if (p.removal_eligibility === 'Eligible') candidates++;
+      else review++;
+      if (isSystemPackage(p)) system++;
     }
 
     return {
       total: packages.length,
       candidates,
       system,
-      review: reviewCount,
+      review,
       protected: protectedCount,
       removed,
     };
   }, [packages]);
 
   const filteredCandidates = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return packages.filter((p) => {
-      // Search filter
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const matchId = p.package_id.toLowerCase().includes(q);
-        const matchDesc = (p.description || '').toLowerCase().includes(q);
-        const matchCat = (p.list_category || '').toLowerCase().includes(q);
-        if (!matchId && !matchDesc && !matchCat) return false;
+      if (q) {
+        const hit =
+          p.package_id.toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q) ||
+          (p.list_category || '').toLowerCase().includes(q);
+        if (!hit) return false;
       }
 
-      // Tab filter
-      if (filterTab === 'removed') {
-        return p.state === 'Uninstalled';
-      }
-      if (p.state === 'Uninstalled') {
-        return filterTab === 'all';
-      }
-
-      if (filterTab === 'candidates') {
-        return p.removal_eligibility === 'Eligible';
-      }
-      if (filterTab === 'system') {
-        return (
-          p.package_type === 'System' ||
-          p.package_type === 'UpdatedSystem' ||
-          (p.list_category || '').toLowerCase() === 'oem' ||
-          p.package_id.startsWith('com.mediatek.') ||
-          p.package_id.startsWith('vendor.mediatek.') ||
-          p.package_id.startsWith('com.miui.') ||
-          p.package_id.startsWith('com.xiaomi.') ||
-          p.package_id.startsWith('com.sec.') ||
-          p.package_id.startsWith('com.samsung.')
-        );
-      }
-      if (filterTab === 'review') {
-        return p.removal_eligibility === 'ReviewOnly';
-      }
-      if (filterTab === 'protected') {
-        return p.removal_eligibility === 'Protected';
-      }
-
+      if (filterTab === 'removed') return p.state === 'Uninstalled';
+      if (p.state === 'Uninstalled') return filterTab === 'all';
+      if (filterTab === 'candidates') return p.removal_eligibility === 'Eligible';
+      if (filterTab === 'system') return isSystemPackage(p);
+      if (filterTab === 'review') return p.removal_eligibility === 'ReviewOnly';
+      if (filterTab === 'protected') return p.removal_eligibility === 'Protected';
       return true;
     });
   }, [packages, search, filterTab]);
 
+  const tabs: Array<{ id: FilterTab; label: string; count: number }> = [
+    { id: 'all', label: 'All', count: stats.total },
+    { id: 'candidates', label: 'Candidates', count: stats.candidates },
+    { id: 'system', label: 'System', count: stats.system },
+    { id: 'review', label: 'Review', count: stats.review },
+    { id: 'protected', label: 'Protected', count: stats.protected },
+    { id: 'removed', label: 'Removed', count: stats.removed },
+  ];
+
   const handleCopy = (pkgId: string) => {
-    navigator.clipboard.writeText(pkgId);
-    setCopiedId(pkgId);
-    setTimeout(() => setCopiedId(null), 2000);
+    if (!navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(pkgId)
+      .then(() => {
+        setCopiedId(pkgId);
+        window.setTimeout(() => setCopiedId((curr) => (curr === pkgId ? null : curr)), 1600);
+      })
+      .catch(() => {});
   };
 
-  const getPackageTypeBadge = (type: AndroidPackageType) => {
-    switch (type) {
-      case 'System':
-        return <span className="badge badge-zinc">System</span>;
-      case 'UpdatedSystem':
-        return <span className="badge badge-zinc" style={{ color: 'var(--accent-teal)' }}>Updated System</span>;
-      case 'User':
-        return <span className="badge badge-zinc">User</span>;
-      default:
-        return <span className="badge badge-zinc">{type}</span>;
-    }
+  const handleCopyCli = () => {
+    if (!navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(CLI_CMD)
+      .then(() => {
+        setCopiedCli(true);
+        window.setTimeout(() => setCopiedCli(false), 1600);
+      })
+      .catch(() => {});
   };
 
-  const getEligibilityBadge = (pkg: DevicePackage) => {
-    if (ROM_UTILITIES.has(pkg.package_id)) {
-      return <span className="badge badge-amber">Built-in utility</span>;
-    }
+  const getEligibilityLabel = (pkg: DevicePackage) => {
+    if (ROM_UTILITIES.has(pkg.package_id)) return { text: 'Utility', cls: 'is-warn' };
     switch (pkg.removal_eligibility) {
       case 'Eligible':
-        return (
-          <span className="badge badge-teal">
-            <ShieldCheck size={11} /> Eligible
-          </span>
-        );
+        return { text: 'Eligible', cls: 'is-ok' };
       case 'ReviewOnly':
-        return (
-          <span className="badge badge-amber">
-            <AlertTriangle size={11} /> Review-Only
-          </span>
-        );
+        return { text: 'Review', cls: 'is-warn' };
       case 'Protected':
-        return (
-          <span className="badge badge-rose">
-            <ShieldAlert size={11} /> Protected
-          </span>
-        );
+        return { text: 'Protected', cls: 'is-err' };
       case 'AlreadyRemoved':
-        return <span className="badge badge-zinc">Removed</span>;
+        return { text: 'Removed', cls: 'is-muted' };
       default:
-        return <span className="badge badge-zinc">Review</span>;
+        return { text: 'Review', cls: 'is-muted' };
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
-    <div className="modal-backdrop" style={{ zIndex: 1000 }} onClick={onClose}>
+  const activeIdx = Math.max(0, tabs.findIndex((t) => t.id === filterTab));
+  const hasFilters = Boolean(search.trim() || filterTab !== 'all');
+
+  return createPortal(
+    <div className="cm-backdrop" role="presentation" onClick={onClose}>
       <div
-        className="modal-card"
-        style={{ width: '92%', maxWidth: 840, maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}
+        className="cm-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Candidate package inventory"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="modal-header" style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-hairline)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Package size={18} style={{ color: 'var(--accent-teal)' }} />
+        <header className="cm-head">
+          <div className="cm-head-id">
+            <span className="cm-ico-box" aria-hidden="true">
+              <Package size={16} strokeWidth={1.75} />
+            </span>
             <div>
-              <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-                Candidate Package Inventory
-              </h2>
-              <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 2 }}>
-                Full catalog scan for {device?.brand ? `${device.brand} ${device.model}` : 'Connected Device'} · User {user?.id ?? 0} ({user?.name || 'Owner'})
-              </div>
+              <h2 className="cm-title">Candidate inventory</h2>
+              <p className="cm-sub">
+                {device?.brand ? `${device.brand} ${device.model}` : 'No device connected'} · User {user?.id ?? 0} ({user?.name || 'Owner'})
+              </p>
             </div>
           </div>
-          <button className="btn btn-secondary btn-sm" onClick={onClose} style={{ height: 26, width: 26, padding: 0 }}>
-            <X size={14} />
+
+          <button type="button" className="cm-close" onClick={onClose} aria-label="Close candidate inventory">
+            <X size={15} strokeWidth={1.9} />
           </button>
-        </div>
+        </header>
 
-        {/* Note */}
-        <div style={{ padding: '10px 18px', background: 'var(--surface-deep)', borderBottom: '1px solid var(--border-hairline)', fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Info size={14} style={{ color: 'var(--accent-teal)', flexShrink: 0 }} />
-          <span>
-            Separating Android package type, community catalog rating, and device protection eligibility. Catalog recommendations never override device safety policies.
-          </span>
-        </div>
-
-        {/* Toolbar & Filter Tabs */}
-        <div style={{ padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: 10, borderBottom: '1px solid var(--border-hairline)' }}>
-          {/* Search */}
-          <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+        {/* Quiet Search + Sliding Underline Tabs */}
+        <div className="cm-controls">
+          <div className="cm-search-box">
+            <Search size={14} strokeWidth={1.75} className="cm-search-ico" />
             <input
+              ref={searchRef}
               type="text"
-              className="input"
-              style={{ width: '100%', paddingLeft: 30, height: 32, fontSize: 12 }}
-              placeholder="Search candidate packages by identifier, description, or origin..."
+              className="cm-search-inp"
+              placeholder="Search by package ID, description, or origin…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
+            {search && (
+              <button
+                type="button"
+                className="cm-clear-btn"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+              >
+                <X size={12} />
+              </button>
+            )}
           </div>
 
-          {/* Filter Pills */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            <button
-              className={`btn btn-sm ${filterTab === 'all' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ fontSize: 11, padding: '3px 8px' }}
-              onClick={() => setFilterTab('all')}
-            >
-              All ({stats.total})
-            </button>
-            <button
-              className={`btn btn-sm ${filterTab === 'candidates' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ fontSize: 11, padding: '3px 8px' }}
-              onClick={() => setFilterTab('candidates')}
-            >
-              Debloat Candidates ({stats.candidates})
-            </button>
-            <button
-              className={`btn btn-sm ${filterTab === 'system' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ fontSize: 11, padding: '3px 8px' }}
-              onClick={() => setFilterTab('system')}
-            >
-              System & Vendor ({stats.system})
-            </button>
-            <button
-              className={`btn btn-sm ${filterTab === 'review' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ fontSize: 11, padding: '3px 8px' }}
-              onClick={() => setFilterTab('review')}
-            >
-              Review-Only ({stats.review})
-            </button>
-            <button
-              className={`btn btn-sm ${filterTab === 'protected' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ fontSize: 11, padding: '3px 8px' }}
-              onClick={() => setFilterTab('protected')}
-            >
-              Protected ({stats.protected})
-            </button>
-            <button
-              className={`btn btn-sm ${filterTab === 'removed' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ fontSize: 11, padding: '3px 8px' }}
-              onClick={() => setFilterTab('removed')}
-            >
-              Already Removed ({stats.removed})
-            </button>
+          <div className="cm-tabs-scroll" role="tablist" aria-label="Filter candidate packages">
+            <div className="cm-tabs">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={filterTab === tab.id}
+                  className={`cm-tab ${filterTab === tab.id ? 'is-active' : ''}`}
+                  onClick={() => setFilterTab(tab.id)}
+                >
+                  <span>{tab.label}</span>
+                  <span className="cm-tab-n">{tab.count}</span>
+                </button>
+              ))}
+              <span
+                className="cm-tab-line"
+                style={{
+                  width: `${100 / tabs.length}%`,
+                  transform: `translateX(${activeIdx * 100}%)`,
+                }}
+                aria-hidden="true"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Scrollable Package List */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {/* Body */}
+        <div className="cm-body">
           {filteredCandidates.length === 0 ? (
-            <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)', fontSize: 12 }}>
-              No candidate packages match the current filter or search query.
+            <div className="cm-empty">
+              <div className="cm-radar" aria-hidden="true">
+                <span className="cm-radar-ring" />
+                <span className="cm-radar-core">
+                  <Package size={18} strokeWidth={1.75} />
+                </span>
+              </div>
+              {packages.length === 0 ? (
+                <>
+                  <h3>No package inventory scanned yet</h3>
+                  <p>
+                    Connect an Android device over USB or Wi-Fi ADB and scan its packages to inspect read-only candidates here.
+                  </p>
+                  <button type="button" className="cm-cli-btn" onClick={handleCopyCli}>
+                    <Terminal size={12} strokeWidth={1.75} className="cm-cli-ico" />
+                    <code>{CLI_CMD}</code>
+                    {copiedCli ? <Check size={12} strokeWidth={2.2} /> : <Copy size={12} strokeWidth={1.75} />}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <h3>No packages match this filter</h3>
+                  <p>Try clearing your search or switching to another category.</p>
+                  {hasFilters && (
+                    <button
+                      type="button"
+                      className="cm-reset-btn"
+                      onClick={() => {
+                        setSearch('');
+                        setFilterTab('all');
+                      }}
+                    >
+                      <RotateCcw size={12} />
+                      <span>Reset filters</span>
+                    </button>
+                  )}
+                </>
+              )}
             </div>
           ) : (
-            filteredCandidates.map((pkg) => {
-              const isRemoved = pkg.state === 'Uninstalled';
+            <div className="cm-list">
+              {filteredCandidates.map((pkg) => {
+                const isRemoved = pkg.state === 'Uninstalled';
+                const status = getEligibilityLabel(pkg);
+                return (
+                  <div key={pkg.package_id} className={`cm-row ${isRemoved ? 'is-removed' : ''}`}>
+                    <div className="cm-row-top">
+                      <div className="cm-pkg-wrap">
+                        <code className="cm-pkg-id">{pkg.package_id}</code>
+                        <button
+                          type="button"
+                          className="cm-copy-ico"
+                          onClick={() => handleCopy(pkg.package_id)}
+                          title="Copy package identifier"
+                          aria-label={`Copy ${pkg.package_id}`}
+                        >
+                          {copiedId === pkg.package_id ? (
+                            <Check size={12} strokeWidth={2.2} />
+                          ) : (
+                            <Copy size={12} strokeWidth={1.75} />
+                          )}
+                        </button>
+                      </div>
 
-              return (
-                <div
-                  key={pkg.package_id}
-                  className="card"
-                  style={{
-                    padding: '10px 14px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 6,
-                    background: isRemoved ? 'rgba(255,255,255,0.02)' : 'var(--surface-deep)',
-                    opacity: isRemoved ? 0.75 : 1,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                      <span className="mono-code" style={{ fontSize: 12, fontWeight: 600, wordBreak: 'break-all' }}>
-                        {pkg.package_id}
-                      </span>
-                      <button
-                        className="btn btn-secondary btn-sm"
-                        style={{ height: 20, padding: '0 6px', fontSize: 10 }}
-                        onClick={() => handleCopy(pkg.package_id)}
-                        title="Copy package identifier"
-                      >
-                        {copiedId === pkg.package_id ? <Check size={11} style={{ color: 'var(--accent-teal)' }} /> : 'Copy'}
-                      </button>
+                      <div className="cm-row-meta">
+                        <span className="cm-meta-type">{pkg.package_type}</span>
+                        <span className="cm-meta-dot" aria-hidden="true">·</span>
+                        <span className={`cm-meta-state ${status.cls}`}>{status.text}</span>
+                      </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      {getPackageTypeBadge(pkg.package_type)}
-                      {getEligibilityBadge(pkg)}
-                      <span className="badge badge-zinc" style={{ fontSize: 10 }}>
-                        Catalog: {pkg.removal_recommendation}
-                      </span>
-                      {pkg.list_category && (
-                        <span className="badge badge-zinc" style={{ fontSize: 10 }}>
-                          {pkg.list_category}
-                        </span>
-                      )}
-                    </div>
+                    <p className="cm-row-desc">
+                      {pkg.description || 'No description recorded for this package.'}
+                    </p>
+
+                    {pkg.protection_reason && (
+                      <div className="cm-row-warn">
+                        <ShieldAlert size={11.5} strokeWidth={1.9} />
+                        <span>{pkg.protection_reason}</span>
+                      </div>
+                    )}
                   </div>
-
-                  <p style={{ fontSize: 11.5, color: 'var(--text-secondary)', margin: 0, wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
-                    {pkg.description || 'No description available in community dataset.'}
-                  </p>
-
-                  {pkg.protection_reason && (
-                    <div style={{ fontSize: 10.5, color: 'var(--status-negative)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <ShieldAlert size={11} />
-                      <span>{pkg.protection_reason}</span>
-                    </div>
-                  )}
-                </div>
-              );
-            })
+                );
+              })}
+            </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="modal-footer" style={{ padding: '10px 18px', borderTop: '1px solid var(--border-hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-            Showing {filteredCandidates.length} of {packages.length} packages
-          </span>
-          <button className="btn btn-secondary btn-sm" onClick={onClose}>
+        <footer className="cm-foot">
+          <span className="cm-foot-note">Read-only snapshot · safety policies always take precedence</span>
+          <button type="button" className="cm-done" onClick={onClose}>
             Close
           </button>
-        </div>
+        </footer>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -8,7 +8,16 @@ import {
   RefreshCw,
   CheckCircle2,
   AlertTriangle,
-  Activity
+  Activity,
+  Terminal,
+  Copy,
+  Check,
+  Shield,
+  SlidersHorizontal,
+  Plug,
+  Cpu,
+  Bot,
+  KeyRound,
 } from 'lucide-react';
 import {
   AppConfig,
@@ -18,16 +27,97 @@ import {
   GenerationTestResult,
   GatewayReadinessInfo,
   ModelDiscoveryResult,
-  ClassifiedError
+  ClassifiedError,
 } from '../types';
 
 interface Props {
   config: AppConfig;
   onSaveConfig: (updated: AppConfig) => Promise<void>;
   onRefreshDevices: () => void;
+  theme?: 'dark' | 'light';
+  onToggleTheme?: () => void;
+  reduceMotion?: boolean;
+  onToggleReduceMotion?: () => void;
 }
 
-export const SettingsView: React.FC<Props> = ({ config, onSaveConfig, onRefreshDevices }) => {
+const PROVIDER_PRESETS: Array<{
+  id: string;
+  label: string;
+  sub: string;
+  mode: ConnectionMode;
+  preset: ConnectionProfile['preset'];
+  base_url: string;
+  protocol: ApiProtocol;
+  defaultModel: string;
+}> = [
+  {
+    id: 'gemini',
+    label: 'Gemini Direct',
+    sub: 'Native API',
+    mode: 'DirectApi',
+    preset: 'GoogleGemini',
+    base_url: 'https://generativelanguage.googleapis.com/v1beta',
+    protocol: 'GeminiNative',
+    defaultModel: 'gemini-3.5-flash',
+  },
+  {
+    id: 'openai',
+    label: 'OpenAI',
+    sub: 'Chat Completions',
+    mode: 'DirectApi',
+    preset: 'OpenAi',
+    base_url: 'https://api.openai.com/v1',
+    protocol: 'OpenAiChatCompletions',
+    defaultModel: '',
+  },
+  {
+    id: 'anthropic',
+    label: 'Anthropic',
+    sub: 'Messages API',
+    mode: 'DirectApi',
+    preset: 'Anthropic',
+    base_url: 'https://api.anthropic.com/v1',
+    protocol: 'AnthropicMessages',
+    defaultModel: '',
+  },
+  {
+    id: 'local',
+    label: 'Local Gateway',
+    sub: 'localhost:8000',
+    mode: 'Gateway',
+    preset: 'CustomGateway',
+    base_url: 'http://localhost:8000/v1',
+    protocol: 'OpenAiChatCompletions',
+    defaultModel: '',
+  },
+];
+
+const MCP_SNIPPET = JSON.stringify(
+  {
+    mcpServers: {
+      'tz-debloater': {
+        command: 'node',
+        args: ['<PATH_TO_REPO>/mcp/tz-debloater-mcp.mjs'],
+      },
+    },
+  },
+  null,
+  2
+);
+
+const CLI_SNIPPET = `# Inspect connected device & list packages as JSON
+tz-debloater devices --json
+tz-debloater scan --json --user 0`;
+
+export const SettingsView: React.FC<Props> = ({
+  config,
+  onSaveConfig,
+  onRefreshDevices,
+  theme = 'dark',
+  onToggleTheme,
+  reduceMotion = false,
+  onToggleReduceMotion,
+}) => {
   const [formData, setFormData] = useState<AppConfig>({ ...config });
   const [activeConnIndex, setActiveConnIndex] = useState<number>(() => {
     const idx = config.connections.findIndex((c) => c.id === config.active_connection_id);
@@ -40,6 +130,7 @@ export const SettingsView: React.FC<Props> = ({ config, onSaveConfig, onRefreshD
 
   const discoverySequence = useRef(0);
   const [modelSearch, setModelSearch] = useState('');
+
   // Testing & Discovery States
   const [isTestingCred, setIsTestingCred] = useState(false);
   const [testResult, setTestResult] = useState<GenerationTestResult | null>(null);
@@ -53,6 +144,9 @@ export const SettingsView: React.FC<Props> = ({ config, onSaveConfig, onRefreshD
 
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
+
+  const [agentTab, setAgentTab] = useState<'mcp' | 'cli'>('mcp');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const activeConn: ConnectionProfile | undefined = formData.connections[activeConnIndex];
 
@@ -71,18 +165,18 @@ export const SettingsView: React.FC<Props> = ({ config, onSaveConfig, onRefreshD
     });
   };
 
-  // Add new Custom Gateway Profile
-  const handleAddProfile = () => {
+  // Add new profile (optional preset)
+  const handleAddProfile = (presetOpt?: (typeof PROVIDER_PRESETS)[number]) => {
     const newId = `profile-${Date.now()}`;
     const newProfile: ConnectionProfile = {
       id: newId,
-      name: 'Custom Gateway Profile',
-      mode: 'Gateway',
-      preset: 'CustomGateway',
-      base_url: 'http://localhost:8000/v1',
-      protocol: 'OpenAiChatCompletions',
+      name: presetOpt ? presetOpt.label : 'Custom Gateway Profile',
+      mode: presetOpt ? presetOpt.mode : 'Gateway',
+      preset: presetOpt ? presetOpt.preset : 'CustomGateway',
+      base_url: presetOpt ? presetOpt.base_url : 'http://localhost:8000/v1',
+      protocol: presetOpt ? presetOpt.protocol : 'OpenAiChatCompletions',
       credential_id: newId,
-      selected_model: '',
+      selected_model: presetOpt ? presetOpt.defaultModel : '',
       manual_model_id: null,
       last_test_status: null,
       last_verified_at: null,
@@ -91,13 +185,17 @@ export const SettingsView: React.FC<Props> = ({ config, onSaveConfig, onRefreshD
       has_credential: false,
     };
 
+    const nextIdx = formData.connections.length;
     setFormData((prev) => ({
       ...prev,
+      active_connection_id: prev.active_connection_id || newId,
       connections: [...prev.connections, newProfile],
     }));
-    setActiveConnIndex(formData.connections.length);
+    setActiveConnIndex(nextIdx);
     setEnteredSecret('');
     setDiscoveryResult(null);
+    setTestResult(null);
+    setTestError(null);
   };
 
   // Delete profile
@@ -217,14 +315,23 @@ export const SettingsView: React.FC<Props> = ({ config, onSaveConfig, onRefreshD
       let token: string | null = null;
       const seen = new Set<string>();
       do {
-        const page: ModelDiscoveryResult = await invoke('discover_models', { connectionId: activeConn.id, pageToken: token });
+        const page: ModelDiscoveryResult = await invoke('discover_models', {
+          connectionId: activeConn.id,
+          pageToken: token,
+        });
         if (sequence !== discoverySequence.current) return;
         all.push(...page.models);
         token = page.next_page_token;
         if (token && seen.has(token)) throw new Error('Repeated model pagination token');
         if (token) seen.add(token);
       } while (token && seen.size < 100);
-      setDiscoveryResult({ success: true, connection_id: activeConn.id, models: Array.from(new Map(all.map((m) => [m.id, m])).values()), next_page_token: null, error: null });
+      setDiscoveryResult({
+        success: true,
+        connection_id: activeConn.id,
+        models: Array.from(new Map(all.map((m) => [m.id, m])).values()),
+        next_page_token: null,
+        error: null,
+      });
     } catch (e: any) {
       alert(`Model discovery failed: ${e.message || JSON.stringify(e)}`);
     } finally {
@@ -257,8 +364,8 @@ export const SettingsView: React.FC<Props> = ({ config, onSaveConfig, onRefreshD
     setSaveSuccessMsg(null);
     try {
       await onSaveConfig(formData);
-      setSaveSuccessMsg('Settings saved successfully');
-      setTimeout(() => setSaveSuccessMsg(null), 4000);
+      setSaveSuccessMsg('Settings saved');
+      setTimeout(() => setSaveSuccessMsg(null), 3500);
     } catch (e: any) {
       alert(`Failed to save settings: ${e}`);
     } finally {
@@ -266,407 +373,596 @@ export const SettingsView: React.FC<Props> = ({ config, onSaveConfig, onRefreshD
     }
   };
 
+  const handleCopySnippet = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((curr) => (curr === key ? null : curr)), 1600);
+    } catch {
+      setCredOpStatus('Clipboard unavailable — copy manually from docs/AI_AGENT_MCP.md.');
+    }
+  };
+
+  const activeSnippet = agentTab === 'mcp' ? MCP_SNIPPET : CLI_SNIPPET;
+
   return (
-    <div className="settings-fluid-container">
-      {/* View Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
-            Settings & Connection Profiles
-          </h1>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-            Configure local platform tools, direct API endpoints, self-hosted gateways, and OS credentials
-          </p>
+    <div className="st-wrap">
+      {/* Compact Top Control Bar (no duplicate H1 competing with Topbar) */}
+      <div className="st-head">
+        <div className="st-head-copy">
+          <h2 className="st-title">Preferences &amp; Connections</h2>
+          <p className="st-sub">Manage AI providers, OS keyring credentials, theme optics, ADB path, and agent integrations.</p>
         </div>
-        <button className="btn btn-primary" onClick={handleSaveAll} disabled={isSaving}>
-          <Save size={14} />
-          {isSaving ? 'Saving...' : 'Save settings'}
-        </button>
+        <div className="st-head-actions">
+          {saveSuccessMsg && (
+            <span className="st-saved-toast" role="status">
+              <CheckCircle2 size={13} strokeWidth={2} />
+              {saveSuccessMsg}
+            </span>
+          )}
+          <button
+            type="button"
+            className="st-save-btn"
+            onClick={handleSaveAll}
+            disabled={isSaving}
+          >
+            <Save size={14} strokeWidth={1.9} />
+            <span>{isSaving ? 'Saving…' : 'Save settings'}</span>
+          </button>
+        </div>
       </div>
 
-      {saveSuccessMsg && (
-        <div className="badge badge-teal" style={{ width: '100%', padding: '10px 14px', fontSize: 12 }}>
-          <CheckCircle2 size={15} />
-          <span>{saveSuccessMsg}</span>
-        </div>
-      )}
-
-      {/* Responsive 2-Column Grid */}
-      <div className="settings-grid">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Connection Profiles Panel */}
-          <div className="card">
-            <div className="card-header">
-              <div>
-                <div className="card-title">AI Connection Profiles</div>
-                <div className="card-desc">Manage direct provider APIs and self-hosted local gateways</div>
+      {/* True 2-Column Asymmetric Bento Grid */}
+      <div className="st-bento">
+        {/* LEFT COLUMN — Profiles & Agent Integrations */}
+        <div className="st-col">
+          {/* AI Connection Profiles */}
+          <section className="st-panel glass-mold" aria-label="AI connection profiles">
+            <div className="st-panel-head">
+              <div className="st-panel-title-wrap">
+                <Plug size={15} strokeWidth={1.75} className="st-ico" />
+                <div>
+                  <h3 className="st-panel-title">AI connection profiles</h3>
+                  <p className="st-panel-desc">Direct provider APIs and self-hosted local gateways</p>
+                </div>
               </div>
-              <button className="btn btn-secondary btn-sm" onClick={handleAddProfile}>
-                <Plus size={14} />
-                New profile
+              <button
+                type="button"
+                className="st-ghost-btn"
+                onClick={() => handleAddProfile()}
+              >
+                <Plus size={13} strokeWidth={2} />
+                <span>New profile</span>
               </button>
             </div>
 
-        {/* Profile Tabs */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, paddingBottom: 8, borderBottom: '1px solid var(--border-hairline)', marginBottom: 16 }}>
-          {formData.connections.map((conn, idx) => (
-            <button
-              key={conn.id}
-              className={`btn ${idx === activeConnIndex ? 'btn-primary' : 'btn-secondary'} btn-sm`}
-              style={{ whiteSpace: 'nowrap' }}
-              onClick={() => {
-                ++discoverySequence.current;
-                setIsDiscovering(false);
-                setActiveConnIndex(idx);
-                setEnteredSecret('');
-                setCredOpStatus(null);
-                setDiscoveryResult(null);
-                setTestResult(null);
-                setTestError(null);
-              }}
-            >
-              {conn.name}
-            </button>
-          ))}
-        </div>
-
-        {activeConn && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {/* Name & Mode */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-              <div>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
-                  Profile Name
-                </label>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <input
-                    type="text"
-                    className="input"
-                    style={{ flex: 1 }}
-                    value={activeConn.name}
-                    onChange={(e) => updateActiveConn({ name: e.target.value })}
-                  />
-                  {formData.connections.length > 1 && (
-                    <button
-                      className="btn btn-danger btn-sm"
-                      onClick={() => handleDeleteProfile(activeConnIndex)}
-                      title="Delete this connection profile"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  )}
-                </div>
+            {formData.connections.length > 0 && (
+              <div className="st-profile-bar" role="tablist" aria-label="Configured profiles">
+                {formData.connections.map((conn, idx) => (
+                  <button
+                    key={conn.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === activeConnIndex}
+                    className={`st-profile-tab ${idx === activeConnIndex ? 'is-active' : ''}`}
+                    onClick={() => {
+                      ++discoverySequence.current;
+                      setIsDiscovering(false);
+                      setActiveConnIndex(idx);
+                      setEnteredSecret('');
+                      setCredOpStatus(null);
+                      setDiscoveryResult(null);
+                      setTestResult(null);
+                      setTestError(null);
+                    }}
+                  >
+                    <span className={`st-prof-dot ${conn.has_credential ? 'is-set' : ''}`} aria-hidden="true" />
+                    <span>{conn.name}</span>
+                  </button>
+                ))}
               </div>
+            )}
 
-              <div>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
-                  Connection Mode
-                </label>
-                <select
-                  className="select"
-                  style={{ width: '100%' }}
-                  value={activeConn.mode}
-                  onChange={(e) => updateActiveConn({ mode: e.target.value as ConnectionMode })}
-                >
-                  <option value="DirectApi">Direct provider API</option>
-                  <option value="Gateway">Local / Remote gateway</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Base URL & Protocol */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-              <div>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
-                  Base URL (Normalized endpoint)
-                </label>
-                <input
-                  type="text"
-                  className="input"
-                  style={{ width: '100%' }}
-                  value={activeConn.base_url}
-                  onChange={(e) => updateActiveConn({ base_url: e.target.value })}
-                  placeholder="https://api.openai.com/v1 or http://localhost:3001/v1"
-                />
-                <span style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2, display: 'block' }}>
-                  Path is automatically normalized without duplicate /v1. Localhost permits HTTP; remote endpoints require HTTPS.
-                </span>
-              </div>
-
-              <div>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
-                  API Protocol
-                </label>
-                <select
-                  className="select"
-                  style={{ width: '100%' }}
-                  value={activeConn.protocol}
-                  onChange={(e) => updateActiveConn({ protocol: e.target.value as ApiProtocol })}
-                >
-                  <option value="GeminiNative">Gemini Native</option>
-                  <option value="OpenAiChatCompletions">OpenAI Chat Completions</option>
-                  <option value="OpenAiResponses">OpenAI Responses</option>
-                  <option value="AnthropicMessages">Anthropic Messages</option>
-                </select>
-              </div>
-            </div>
-
-            {/* TZ AI Gateway Status Check */}
-            {activeConn.preset === 'FreeLlmApi' && (
-              <div style={{ padding: 12, background: 'var(--surface-deep)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-hairline)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 600 }}>TZ AI Gateway Status & Readiness</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                    Multi-provider router failing over across configured provider credentials
+            {!activeConn && (
+              <div className="st-empty-profiles">
+                <div className="st-empty-copy">
+                  <KeyRound size={16} strokeWidth={1.75} className="st-ico" />
+                  <div>
+                    <strong>No provider configured yet</strong>
+                    <p>Pick a preset below to pre-fill the endpoint and protocol, then save your API key in the OS keyring.</p>
                   </div>
                 </div>
-                <button className="btn btn-secondary btn-sm" onClick={handleCheckReadiness} disabled={isCheckingReadiness}>
-                  <Activity size={14} />
-                  {isCheckingReadiness ? 'Checking...' : 'Check gateway status'}
+                <div className="st-preset-grid">
+                  {PROVIDER_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className="st-preset-card"
+                      onClick={() => handleAddProfile(preset)}
+                    >
+                      <span className="st-preset-name">{preset.label}</span>
+                      <span className="st-preset-sub">{preset.sub}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeConn && (
+              <div className="st-form-stack">
+                <div className="st-grid-2">
+                  <div className="st-field">
+                    <label className="st-label">Profile name</label>
+                    <div className="st-inline-row">
+                      <input
+                        type="text"
+                        className="st-input"
+                        value={activeConn.name}
+                        onChange={(e) => updateActiveConn({ name: e.target.value })}
+                      />
+                      {formData.connections.length > 1 && (
+                        <button
+                          type="button"
+                          className="st-icon-danger"
+                          onClick={() => handleDeleteProfile(activeConnIndex)}
+                          title="Delete this connection profile"
+                          aria-label="Delete this connection profile"
+                        >
+                          <Trash2 size={14} strokeWidth={1.75} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="st-field">
+                    <label className="st-label">Connection mode</label>
+                    <select
+                      className="st-input st-select"
+                      value={activeConn.mode}
+                      onChange={(e) => updateActiveConn({ mode: e.target.value as ConnectionMode })}
+                    >
+                      <option value="DirectApi">Direct provider API</option>
+                      <option value="Gateway">Local / Remote gateway</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="st-grid-2">
+                  <div className="st-field">
+                    <label className="st-label">Base URL</label>
+                    <input
+                      type="text"
+                      className="st-input st-mono"
+                      value={activeConn.base_url}
+                      onChange={(e) => updateActiveConn({ base_url: e.target.value })}
+                      placeholder="https://api.openai.com/v1"
+                    />
+                    <span className="st-hint">Auto-normalized without duplicate /v1. Remote endpoints require HTTPS.</span>
+                  </div>
+
+                  <div className="st-field">
+                    <label className="st-label">API protocol</label>
+                    <select
+                      className="st-input st-select"
+                      value={activeConn.protocol}
+                      onChange={(e) => updateActiveConn({ protocol: e.target.value as ApiProtocol })}
+                    >
+                      <option value="GeminiNative">Gemini Native</option>
+                      <option value="OpenAiChatCompletions">OpenAI Chat Completions</option>
+                      <option value="OpenAiResponses">OpenAI Responses</option>
+                      <option value="AnthropicMessages">Anthropic Messages</option>
+                    </select>
+                  </div>
+                </div>
+
+                {activeConn.preset === 'FreeLlmApi' && (
+                  <div className="st-subbox st-subbox-row">
+                    <div>
+                      <strong className="st-subbox-title">TZ AI Gateway readiness</strong>
+                      <p className="st-hint">Multi-provider router failing over across configured credentials.</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="st-ghost-btn"
+                      onClick={handleCheckReadiness}
+                      disabled={isCheckingReadiness}
+                    >
+                      <Activity size={13} strokeWidth={1.75} />
+                      <span>{isCheckingReadiness ? 'Checking…' : 'Check status'}</span>
+                    </button>
+                  </div>
+                )}
+
+                {readinessInfo && (
+                  <div className={`st-status-strip ${readinessInfo.is_ready ? 'is-ok' : 'is-warn'}`}>
+                    <strong>Status:</strong> {readinessInfo.message}
+                    {readinessInfo.served_model && <span className="st-mono"> · {readinessInfo.served_model}</span>}
+                  </div>
+                )}
+
+                {/* OS-Backed Credential Vault */}
+                <div className="st-subbox">
+                  <div className="st-subbox-head">
+                    <div className="st-inline-label">
+                      <Lock size={14} strokeWidth={1.75} className="st-ico" />
+                      <strong>OS credential vault</strong>
+                    </div>
+                    <span className={`st-state-pill ${activeConn.has_credential ? 'is-ok' : 'is-miss'}`}>
+                      {activeConn.has_credential ? 'Stored in keyring' : 'Not stored'}
+                    </span>
+                  </div>
+
+                  <div className="st-inline-row">
+                    <input
+                      type="password"
+                      className="st-input st-mono"
+                      placeholder={activeConn.has_credential ? 'Enter new key to replace saved credential' : 'Paste API key or Bearer token'}
+                      value={enteredSecret}
+                      onChange={(e) => setEnteredSecret(e.target.value)}
+                    />
+                    <button type="button" className="st-save-btn st-btn-sm" onClick={handleSaveCredential}>
+                      Save key
+                    </button>
+                  </div>
+
+                  <div className="st-action-strip">
+                    {enteredSecret.trim() && (
+                      <button type="button" className="st-ghost-btn" onClick={handleTestEntered} disabled={isTestingCred}>
+                        Test entered key
+                      </button>
+                    )}
+                    {activeConn.has_credential && (
+                      <>
+                        <button type="button" className="st-ghost-btn" onClick={handleTestSaved} disabled={isTestingCred}>
+                          {isTestingCred ? 'Testing…' : 'Test saved key'}
+                        </button>
+                        <button type="button" className="st-danger-ghost" onClick={handleRemoveCredential}>
+                          <Trash2 size={13} strokeWidth={1.75} />
+                          Remove
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {credOpStatus && <p className="st-hint">{credOpStatus}</p>}
+                </div>
+
+                {testResult && (
+                  <div className="st-status-strip is-ok">
+                    <CheckCircle2 size={14} strokeWidth={2} />
+                    <span>{testResult.message}</span>
+                  </div>
+                )}
+
+                {testError && (
+                  <div className="error-banner">
+                    <div className="error-banner-header">
+                      <AlertTriangle size={15} />
+                      <span>{testError.error_type}</span>
+                    </div>
+                    <div>{testError.message}</div>
+                    <div style={{ color: 'var(--text-secondary)', fontSize: 11 }}>
+                      Next step: {testError.suggested_action}
+                    </div>
+                    {testError.diagnostic_details && (
+                      <div className="error-details-expander">{testError.diagnostic_details}</div>
+                    )}
+                  </div>
+                )}
+
+                {/* Model Discovery */}
+                <div className="st-field">
+                  <div className="st-subbox-head">
+                    <label className="st-label">Selected model</label>
+                    <button
+                      type="button"
+                      className="st-ghost-btn"
+                      onClick={handleDiscoverModels}
+                      disabled={isDiscovering}
+                    >
+                      <RefreshCw size={12} className={isDiscovering ? 'spin' : ''} />
+                      <span>{isDiscovering ? 'Discovering…' : 'Discover models'}</span>
+                    </button>
+                  </div>
+                  <input
+                    className="st-input"
+                    placeholder="Filter discovered models"
+                    aria-label="Search discovered models"
+                    value={modelSearch}
+                    onChange={(e) => setModelSearch(e.target.value)}
+                  />
+                  <div className="st-grid-2">
+                    <select
+                      className="st-input st-select"
+                      value={activeConn.selected_model || (activeConn.protocol === 'GeminiNative' ? 'gemini-3.5-flash' : '')}
+                      onChange={(e) => updateActiveConn({ selected_model: e.target.value, manual_model_id: null })}
+                    >
+                      <option value="">Choose discovered model</option>
+                      {discoveryResult?.models
+                        .filter((m) => `${m.display_name} ${m.id}`.toLowerCase().includes(modelSearch.toLowerCase()))
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.display_name} ({m.id})
+                          </option>
+                        ))}
+                      {!discoveryResult && activeConn.selected_model && (
+                        <option value={activeConn.selected_model}>{activeConn.selected_model}</option>
+                      )}
+                      {!discoveryResult && !activeConn.selected_model && activeConn.protocol === 'GeminiNative' && (
+                        <option value="gemini-3.5-flash">Gemini 3.5 Flash (gemini-3.5-flash)</option>
+                      )}
+                    </select>
+                    <input
+                      type="text"
+                      className="st-input st-mono"
+                      placeholder="Or enter manual model ID"
+                      value={activeConn.manual_model_id || ''}
+                      onChange={(e) =>
+                        updateActiveConn({
+                          manual_model_id: e.target.value || null,
+                          selected_model: e.target.value || activeConn.selected_model,
+                        })
+                      }
+                    />
+                  </div>
+                  {activeConn.tested_for_generation && (
+                    <div className="st-verified-note">
+                      <CheckCircle2 size={13} strokeWidth={2} />
+                      <span>Verified at {activeConn.last_verified_at?.slice(0, 19).replace('T', ' ')}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* CLI & MCP Agent Integration */}
+          <section className="st-panel glass-mold" aria-label="CLI and MCP agent integration">
+            <div className="st-panel-head">
+              <div className="st-panel-title-wrap">
+                <Terminal size={15} strokeWidth={1.75} className="st-ico" />
+                <div>
+                  <h3 className="st-panel-title">CLI &amp; MCP integration</h3>
+                  <p className="st-panel-desc">Connect terminals, CI scripts, Claude Desktop, Cursor, or Antigravity</p>
+                </div>
+              </div>
+
+              <div className="st-seg" role="tablist" aria-label="Snippet mode">
+                <span
+                  className="st-seg-thumb"
+                  style={{ transform: `translateX(${agentTab === 'mcp' ? '0%' : '100%'})` }}
+                  aria-hidden="true"
+                />
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={agentTab === 'mcp'}
+                  className={`st-seg-btn ${agentTab === 'mcp' ? 'is-active' : ''}`}
+                  onClick={() => setAgentTab('mcp')}
+                >
+                  <Bot size={12} strokeWidth={1.75} />
+                  MCP
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={agentTab === 'cli'}
+                  className={`st-seg-btn ${agentTab === 'cli' ? 'is-active' : ''}`}
+                  onClick={() => setAgentTab('cli')}
+                >
+                  <Terminal size={12} strokeWidth={1.75} />
+                  CLI
                 </button>
               </div>
-            )}
-
-            {readinessInfo && (
-              <div style={{ padding: '10px 14px', background: readinessInfo.is_ready ? 'var(--status-positive-bg)' : 'var(--status-warning-bg)', border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-sm)', fontSize: 12 }}>
-                <span style={{ fontWeight: 600 }}>Status:</span> {readinessInfo.message}
-                {readinessInfo.served_model && (
-                  <span style={{ marginLeft: 12, color: 'var(--accent-teal)' }}>
-                    (Served model: {readinessInfo.served_model})
-                  </span>
-                )}
-              </div>
-            )}
-
-            {/* OS-Backed Credential Management */}
-            <div style={{ padding: 14, background: 'var(--surface-deep)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-hairline)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Lock size={15} style={{ color: 'var(--accent-teal)' }} />
-                  <span style={{ fontSize: 12.5, fontWeight: 600 }}>OS-Backed Credential</span>
-                </div>
-                {activeConn.has_credential ? (
-                  <span className="badge badge-teal">Saved in Windows Credential Manager</span>
-                ) : (
-                  <span className="badge badge-rose">No credential saved</span>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <input
-                    type="password"
-                    className="input"
-                    style={{ flex: '1 1 200px', minWidth: 160 }}
-                    placeholder={activeConn.has_credential ? 'Enter new API key to replace saved credential' : 'Enter API key or Bearer token'}
-                    value={enteredSecret}
-                    onChange={(e) => setEnteredSecret(e.target.value)}
-                  />
-                  <button className="btn btn-primary btn-sm" onClick={handleSaveCredential} style={{ whiteSpace: 'nowrap' }}>
-                    Save credential
-                  </button>
-                </div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {enteredSecret.trim() && (
-                    <button className="btn btn-secondary btn-sm" onClick={handleTestEntered} disabled={isTestingCred} style={{ whiteSpace: 'nowrap' }}>
-                      Test entered key
-                    </button>
-                  )}
-                  {activeConn.has_credential && (
-                    <>
-                      <button className="btn btn-secondary btn-sm" onClick={handleTestSaved} disabled={isTestingCred} style={{ whiteSpace: 'nowrap' }}>
-                        {isTestingCred ? 'Testing...' : 'Test saved key'}
-                      </button>
-                      <button className="btn btn-danger btn-sm" onClick={handleRemoveCredential} style={{ whiteSpace: 'nowrap' }}>
-                        <Trash2 size={13} />
-                        Remove
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {credOpStatus && (
-                <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                  {credOpStatus}
-                </div>
-              )}
             </div>
 
-            {/* Test Results Display */}
-            {testResult && (
-              <div className="badge badge-teal" style={{ width: '100%', padding: '10px 14px', fontSize: 12 }}>
-                <CheckCircle2 size={15} />
-                <span>{testResult.message}</span>
+            <div key={agentTab} className="st-code-wrap">
+              <div className="st-code-bar">
+                <span className="st-code-label">
+                  {agentTab === 'mcp' ? 'mcp-config.json' : 'shell'}
+                </span>
+                <button
+                  type="button"
+                  className="st-copy-btn"
+                  onClick={() => handleCopySnippet(agentTab, activeSnippet)}
+                >
+                  {copiedKey === agentTab ? <Check size={12} strokeWidth={2.2} /> : <Copy size={12} strokeWidth={1.75} />}
+                  <span>{copiedKey === agentTab ? 'Copied' : 'Copy'}</span>
+                </button>
               </div>
-            )}
+              <pre className="st-code-pre">
+                <code>{activeSnippet}</code>
+              </pre>
+            </div>
 
-            {testError && (
-              <div className="error-banner">
-                <div className="error-banner-header">
-                  <AlertTriangle size={15} />
-                  <span>{testError.error_type}</span>
-                </div>
-                <div>{testError.message}</div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: 11 }}>
-                  Next step: {testError.suggested_action}
-                </div>
-                {testError.diagnostic_details && (
-                  <div className="error-details-expander">{testError.diagnostic_details}</div>
-                )}
+            <div className="st-agent-meta">
+              <div className="st-meta-cell">
+                <span className="st-meta-k">Tools</span>
+                <strong className="st-meta-v">9 typed</strong>
               </div>
-            )}
-
-            {/* Model Discovery & Selection */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                  Selected Model for this Connection
-                </label>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <button className="btn btn-secondary btn-sm" onClick={handleDiscoverModels} disabled={isDiscovering}>
-                    <RefreshCw size={12} className={isDiscovering ? 'spin' : ''} />
-                    {isDiscovering ? 'Discovering...' : 'Discover models'}
-                  </button>
-                </div>
+              <div className="st-meta-cell">
+                <span className="st-meta-k">Default mode</span>
+                <strong className="st-meta-v">Dry-run</strong>
               </div>
+              <div className="st-meta-cell">
+                <span className="st-meta-k">Live gate</span>
+                <strong className="st-meta-v">confirm + serial</strong>
+              </div>
+            </div>
+          </section>
+        </div>
 
-              <input
-                className="input"
-                placeholder="Search discovered models"
-                aria-label="Search discovered models"
-                value={modelSearch}
-                onChange={(e) => setModelSearch(e.target.value)}
-              />
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+        {/* RIGHT COLUMN — Appearance, ADB, Privacy */}
+        <div className="st-col">
+          {/* Appearance & Motion */}
+          <section className="st-panel glass-mold" aria-label="Appearance and motion">
+            <div className="st-panel-head">
+              <div className="st-panel-title-wrap">
+                <SlidersHorizontal size={15} strokeWidth={1.75} className="st-ico" />
                 <div>
-                  <select
-                    className="select"
-                    style={{ width: '100%' }}
-                    value={activeConn.selected_model || (activeConn.protocol === 'GeminiNative' ? 'gemini-3.5-flash' : '')}
-                    onChange={(e) => updateActiveConn({ selected_model: e.target.value, manual_model_id: null })}
+                  <h3 className="st-panel-title">Appearance &amp; motion</h3>
+                  <p className="st-panel-desc">Choose glass polarity and animation comfort</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="st-theme-grid" role="radiogroup" aria-label="Color theme">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={theme === 'dark'}
+                className={`st-theme-card ${theme === 'dark' ? 'is-selected' : ''}`}
+                onClick={() => {
+                  if (theme !== 'dark') onToggleTheme?.();
+                }}
+              >
+                <span className="st-swatch st-swatch-dark" aria-hidden="true">
+                  <span className="st-sw-bar" />
+                  <span className="st-sw-row"><i /><i /></span>
+                </span>
+                <span className="st-theme-label">
+                  <strong>Obsidian Teal</strong>
+                  <span>Dark</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={theme === 'light'}
+                className={`st-theme-card ${theme === 'light' ? 'is-selected' : ''}`}
+                onClick={() => {
+                  if (theme !== 'light') onToggleTheme?.();
+                }}
+              >
+                <span className="st-swatch st-swatch-light" aria-hidden="true">
+                  <span className="st-sw-bar" />
+                  <span className="st-sw-row"><i /><i /></span>
+                </span>
+                <span className="st-theme-label">
+                  <strong>Sea-Glass Mint</strong>
+                  <span>Light</span>
+                </span>
+              </button>
+            </div>
+
+            <div className="st-divider" />
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={reduceMotion}
+              className="st-switch-row"
+              onClick={() => onToggleReduceMotion?.()}
+            >
+              <div className="st-switch-copy">
+                <strong>Reduce motion</strong>
+                <span>Pauses ambient drift, transitions, and stagger animations</span>
+              </div>
+              <span className={`st-switch ${reduceMotion ? 'is-on' : ''}`} aria-hidden="true">
+                <span className="st-switch-thumb" />
+              </span>
+            </button>
+          </section>
+
+          {/* ADB Path */}
+          <section className="st-panel glass-mold" aria-label="Android Debug Bridge path">
+            <div className="st-panel-head">
+              <div className="st-panel-title-wrap">
+                <Cpu size={15} strokeWidth={1.75} className="st-ico" />
+                <div>
+                  <h3 className="st-panel-title">Android Debug Bridge (ADB)</h3>
+                  <p className="st-panel-desc">Leave blank to auto-discover from system PATH or SDK</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="st-field">
+              <label className="st-label">Custom adb executable path</label>
+              <div className="st-inline-row">
+                <input
+                  type="text"
+                  className="st-input st-mono"
+                  placeholder="Auto-discovered (PATH / Android SDK)"
+                  value={formData.custom_adb_path || ''}
+                  onChange={(e) => setFormData({ ...formData, custom_adb_path: e.target.value || null })}
+                />
+                <button type="button" className="st-ghost-btn" onClick={onRefreshDevices}>
+                  <RefreshCw size={13} strokeWidth={1.75} />
+                  <span>Test ADB</span>
+                </button>
+              </div>
+              <span className="st-hint">Supports Windows <code>adb.exe</code> as well as macOS and Linux binaries.</span>
+            </div>
+          </section>
+
+          {/* Privacy & Consent */}
+          <section className="st-panel glass-mold" aria-label="Privacy and cloud consent">
+            <div className="st-panel-head">
+              <div className="st-panel-title-wrap">
+                <Shield size={15} strokeWidth={1.75} className="st-ico" />
+                <div>
+                  <h3 className="st-panel-title">Privacy &amp; consent</h3>
+                  <p className="st-panel-desc">Explicit approval before anything leaves your computer</p>
+                </div>
+              </div>
+            </div>
+
+            {activeConn && (
+              <div className="st-subbox">
+                <span className="st-label">Active AI destination</span>
+                <code className="st-dest-code">{activeConn.base_url}</code>
+                <div>
+                  <button
+                    type="button"
+                    className="st-ghost-btn"
+                    onClick={async () => {
+                      const destination = activeConn.base_url.replace(/\/$/, '');
+                      const next = {
+                        ...formData,
+                        approved_destinations: Array.from(new Set([...formData.approved_destinations, destination])),
+                      };
+                      try {
+                        await onSaveConfig(next);
+                        setFormData(next);
+                        setSaveSuccessMsg('AI destination approved');
+                        setTimeout(() => setSaveSuccessMsg(null), 3500);
+                      } catch (e) {
+                        setCredOpStatus(String(e));
+                      }
+                    }}
                   >
-                    <option value="">Choose discovered model</option>
-                    {discoveryResult?.models
-                      .filter((m) => `${m.display_name} ${m.id}`.toLowerCase().includes(modelSearch.toLowerCase()))
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.display_name} ({m.id})
-                        </option>
-                      ))}
-                    {!discoveryResult && activeConn.selected_model && (
-                      <option value={activeConn.selected_model}>{activeConn.selected_model}</option>
-                    )}
-                    {!discoveryResult && !activeConn.selected_model && activeConn.protocol === 'GeminiNative' && (
-                      <option value="gemini-3.5-flash">Gemini 3.5 Flash (gemini-3.5-flash)</option>
-                    )}
-                  </select>
-                </div>
-
-                <div>
-                  <input
-                    type="text"
-                    className="input"
-                    style={{ width: '100%' }}
-                    placeholder="Or enter manual model identifier"
-                    value={activeConn.manual_model_id || ''}
-                    onChange={(e) => updateActiveConn({ manual_model_id: e.target.value || null, selected_model: e.target.value || activeConn.selected_model })}
-                  />
+                    <CheckCircle2 size={13} strokeWidth={1.75} />
+                    <span>Approve destination</span>
+                  </button>
                 </div>
               </div>
+            )}
 
-              {activeConn.tested_for_generation && (
-                <div style={{ fontSize: 11, color: 'var(--status-positive)', display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <CheckCircle2 size={13} /> Tested and verified for generation at {activeConn.last_verified_at?.slice(0, 19).replace('T', ' ')}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Platform Tools & ADB Configuration */}
-      <div className="card">
-        <div className="card-header">
-          <div>
-            <div className="card-title">Android Debug Bridge (ADB) Path</div>
-            <div className="card-desc">Specify a custom path to adb.exe or leave empty for auto-discovery</div>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8 }}>
-          <input
-            type="text"
-            className="input"
-            style={{ flex: 1 }}
-            placeholder="Auto-discovered (system PATH, Android SDK, or local app data)"
-            value={formData.custom_adb_path || ''}
-            onChange={(e) => setFormData({ ...formData, custom_adb_path: e.target.value || null })}
-          />
-          <button className="btn btn-secondary" onClick={onRefreshDevices}>
-            <RefreshCw size={13} />
-            Test ADB
-          </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={formData.ai_consent_given}
+              className="st-switch-row"
+              onClick={() => setFormData({ ...formData, ai_consent_given: !formData.ai_consent_given })}
+            >
+              <div className="st-switch-copy">
+                <strong>Allow cloud AI requests</strong>
+                <span>Authorizes sending prompts, model, Android version, and package names to your chosen endpoint. Serial numbers, IMEIs, accounts, and personal files are redacted.</span>
+              </div>
+              <span className={`st-switch ${formData.ai_consent_given ? 'is-on' : ''}`} aria-hidden="true">
+                <span className="st-switch-thumb" />
+              </span>
+            </button>
+          </section>
         </div>
       </div>
 
-      {/* AI Data Destination */}
-      {activeConn && (
-        <div className="card">
-          <div className="card-title" style={{ marginBottom: 4 }}>AI data destination</div>
-          <p className="card-desc" style={{ marginBottom: 10 }}>
-            Chat messages, device model, Android version, package identifiers and community descriptions go to this endpoint. No device serial, Android account or personal files are included.
-          </p>
-          <div style={{ marginBottom: 12 }}>
-            <code style={{ fontSize: 11, color: 'var(--accent-teal)' }}>{activeConn.base_url}</code>
-          </div>
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={async () => {
-              const destination = activeConn.base_url.replace(/\/$/, '');
-              const next = { ...formData, approved_destinations: Array.from(new Set([...formData.approved_destinations, destination])) };
-              try {
-                await onSaveConfig(next);
-                setFormData(next);
-                setSaveSuccessMsg('AI destination approved');
-              } catch (e) {
-                setCredOpStatus(String(e));
-              }
-            }}
-          >
-            Approve this destination for AI requests
-          </button>
-        </div>
-      )}
-
-      {/* Privacy and Consent */}
-      <div className="card">
-        <div className="card-header">
-          <div>
-            <div className="card-title">Privacy & Cloud Transmission Consent</div>
-            <div className="card-desc">Explicit consent controls for cloud debloating assistance</div>
-          </div>
-        </div>
-
-        <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer', fontSize: 12.5, lineHeight: 1.5 }}>
-          <input
-            type="checkbox"
-            checked={formData.ai_consent_given}
-            onChange={(e) => setFormData({ ...formData, ai_consent_given: e.target.checked })}
-            style={{ marginTop: 2 }}
-          />
-          <div>
-            <span>I authorize sending chat messages, device model, Android version, package identifiers, and community descriptions to the selected AI endpoint.</span>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              Hardware serial numbers, IMEIs, user accounts, and personal files are redacted from all prompts.
-            </div>
-          </div>
-        </label>
-      </div>
-      </div>
-      </div>
+      {/* Minimal Footer — Shivam Singh */}
+      <footer className="ab-footer">
+        <span className="ab-footer-name">Shivam Singh</span>
+        <span className="ab-footer-ver">TZ AI Debloater Tool · v2.0.0</span>
+      </footer>
     </div>
   );
 };

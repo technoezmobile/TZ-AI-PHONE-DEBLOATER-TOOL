@@ -1,229 +1,181 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-theme-mode="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Download · TZ AI DEBLOATER TOOL v1.1.0 (Windows, macOS, Linux)</title>
-  <meta name="description" content="Download official release bundles of TZ AI DEBLOATER TOOL v1.1.0. NSIS setup installer, WiX MSI package, portable standalone binary, and tz-debloater CLI with verified SHA-256 checksums.">
-  <link rel="canonical" href="https://tzlabs.in/debloater/download/">
-  <link rel="icon" type="image/png" href="../assets/favicon.png">
-
-  <!-- Open Graph -->
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://tzlabs.in/debloater/download/">
-  <meta property="og:title" content="Download TZ AI DEBLOATER TOOL v1.1.0">
-  <meta property="og:description" content="Official releases for Windows, macOS, and Linux: NSIS setup, WiX MSI, standalone portable executable, and tz-debloater CLI.">
-  <meta property="og:image" content="https://tzlabs.in/debloater/assets/logo.png">
-
-  <meta name="referrer" content="no-referrer">
-  <link rel="stylesheet" href="../style.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5" />
+  <title>Download · TZ AI DEBLOATER TOOL v2.0.0</title>
+  <meta name="description" content="Download official v2.0.0 releases with SHA-256 verification." />
+  <link rel="icon" type="image/svg+xml" href="/tz-debloater-favicon.svg" />
+  <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/public-site.css" />
+  <link rel="stylesheet" href="/glass-studio.css" />
+  <link rel="stylesheet" href="/concept-sections.css" />
+  <link rel="stylesheet" href="/subpages.css" />
+  <link rel="stylesheet" href="/scroll-effects.css" />
+  <link rel="stylesheet" href="/tz-debloater-theme.css" />
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var t = q.get('theme');
+      if (t !== 'light' && t !== 'dark') {
+        try { t = localStorage.getItem('tzrb.theme') || localStorage.getItem('tz_theme'); } catch (e) {}
+      }
+      if (t !== 'light' && t !== 'dark') t = 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.setAttribute('data-theme-mode', t);
+    })();
+  </script>
 </head>
-<body>
-  <header class="site-header">
-    <div class="site-header-inner">
-      <a href="../" class="brand-group" aria-label="TZ AI Debloater Tool Home">
-        <span class="brand-badge">TZ</span>
-        <span class="brand-name">AI DEBLOATER TOOL</span>
-        <span class="brand-version">v1.1.0</span>
+<body id="top" class="pub-body tzs-sub-body">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="tzs-header" role="banner">
+    <div class="tzs-header-inner">
+      <a href="/" class="tzs-brand" aria-label="TZ AI Debloater Tool home">
+        <img src="/tz-debloater-mark.svg" alt="" width="36" height="36" class="tzs-brand-mark" />
+        <span class="tzs-brand-text">TZ AI Debloater <em>Tool</em></span>
       </a>
-      <nav aria-label="Main Navigation">
-        <ul class="nav-links">
-          <li><a href="../">Overview</a></li>
-          <li><a href="./" class="active">Download</a></li>
-          <li><a href="../docs/">Documentation</a></li>
-          <li><a href="../changelog/">Changelog</a></li>
-          <li><a href="../privacy/">Privacy</a></li>
-          <li><a href="../refer/">Share</a></li>
-        </ul>
+      <nav class="tzs-nav" aria-label="Primary navigation">
+        <a class="tzs-nav-link is-active" href="/download/">Download</a>
+        <a class="tzs-nav-link " href="/docs/">Docs</a>
+        <a class="tzs-nav-link " href="/changelog/">Changelog</a>
+        <a class="tzs-nav-link " href="/privacy/">Privacy</a>
+      </nav>
+      <div class="pub-header-actions tzs-utility-dock">
+        <button type="button" id="btn-pub-theme-toggle" class="pub-animated-theme-btn" data-animated-theme-toggle aria-label="Switch theme" title="Switch theme">
+          <span class="pub-att-icon pub-att-sun" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+          <span class="pub-att-icon pub-att-moon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
+        </button>
+        <a id="pub-nav-account-cta" href="/download/" class="pub-primary-cta is-md pub-ihb-btn"><span class="pub-ihb-dot" aria-hidden="true"></span><span class="pub-ihb-default">Download v2.0.0</span><span class="pub-ihb-hover" aria-hidden="true"><span>Download v2.0.0</span><span class="pub-btn-cue pub-ihb-cue" aria-hidden="true"><svg class="pub-ihb-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></span></a>
+        <button type="button" class="tzs-mob-menu-btn" id="tzsMobMenuBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="tzsMobDrawer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="tzs-mob-drawer" id="tzsMobDrawer" hidden>
+      <nav class="tzs-mob-nav" aria-label="Mobile navigation">
+        <a href="/" class="tzs-mob-link">Home</a>
+        <a href="/download/" class="tzs-mob-link is-active">Download</a>
+        <a href="/docs/" class="tzs-mob-link ">Docs</a>
+        <a href="/changelog/" class="tzs-mob-link ">Changelog</a>
+        <a href="/privacy/" class="tzs-mob-link ">Privacy</a>
+        <a href="/refer/" class="tzs-mob-link ">Share &amp; Badges</a>
       </nav>
     </div>
   </header>
+  <main id="main-content" class="pub-main tzs-main-sub" tabindex="-1">
 
-  <main class="page-container">
-    <div style="margin-bottom: 24px;">
-      <span class="badge badge-teal">Official Stable Release</span>
-      <h1 style="margin-top: 8px;">Download TZ AI DEBLOATER TOOL</h1>
-      <p>Version 1.1.0 · Released November 10, 2026 · Built for Windows 10 & 11 (64-bit), macOS, and Linux</p>
+  <section class="tzs-sub-hero is-compact">
+    <div class="tzs-hero-orb" aria-hidden="true"></div>
+    <h1 class="tzs-h1" data-tzc-text>Download <em>v2.0.0 releases.</em></h1>
+    <p class="tzs-lead" data-tzc-text style="--tzc-delay:80ms">Verified desktop installers, standalone terminal binaries, and stdio MCP integration for Windows, macOS, and Linux.</p>
+    <div class="tzc-panel tzs-stats-strip" data-tzc-reveal="scale" style="--tzc-delay:140ms">
+      <div class="tzs-stat"><strong>11 Builds</strong><span>Win · macOS · Linux</span></div>
+      <div class="tzs-stat"><strong>5,399</strong><span>Curated Catalog</span></div>
+      <div class="tzs-stat"><strong>SHA-256</strong><span>Signed Checksums</span></div>
+      <div class="tzs-stat"><strong>GPL-3.0</strong><span>Free &amp; Open Source</span></div>
     </div>
-
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 32px;">
-      <!-- NSIS Setup -->
-      <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
-        <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span class="badge badge-teal">Recommended</span>
-            <span style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">5.1 MB</span>
-          </div>
-          <div class="card-title">Windows Setup (NSIS)</div>
-          <p class="card-text">
-            Standard installer with desktop shortcut, Start Menu integration, smooth in-place upgrade, and clean uninstaller.
-          </p>
-        </div>
-        <div style="margin-top: 18px;">
-          <a href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-Setup.exe" class="btn btn-primary" style="width: 100%;">
-            Download Setup (.exe)
-          </a>
-        </div>
+  </section>
+  <section class="tzs-band">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:20px;">
+      <div class="tzd-os-filter" role="tablist" aria-label="Filter releases by OS" data-tzd-os-group="dl">
+        <button type="button" class="tzd-os-btn is-active" role="tab" aria-selected="true" data-os-tab="all">All (11)</button>
+        <button type="button" class="tzd-os-btn" role="tab" aria-selected="false" data-os-tab="windows">Windows</button>
+        <button type="button" class="tzd-os-btn" role="tab" aria-selected="false" data-os-tab="macos">macOS</button>
+        <button type="button" class="tzd-os-btn" role="tab" aria-selected="false" data-os-tab="linux">Linux</button>
       </div>
-
-      <!-- WiX MSI -->
-      <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
-        <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span class="badge badge-zinc">Enterprise / IT</span>
-            <span style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">7.3 MB</span>
-          </div>
-          <div class="card-title">Windows Package (MSI)</div>
-          <p class="card-text">
-            Windows Installer database for enterprise deployment, group policy silent rollout (<code>msiexec /i /qn</code>), and IT management.
-          </p>
-        </div>
-        <div style="margin-top: 18px;">
-          <a href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-x64.msi" class="btn btn-secondary" style="width: 100%;">
-            Download Package (.msi)
-          </a>
-        </div>
-      </div>
-
-      <!-- Portable Standalone -->
-      <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
-        <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span class="badge badge-zinc">Portable</span>
-            <span style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">15.0 MB</span>
-          </div>
-          <div class="card-title">Standalone Binary (EXE)</div>
-          <p class="card-text">
-            Self-contained executable. Run directly from a USB drive or bench workstation without modifying Windows registry or system files.
-          </p>
-        </div>
-        <div style="margin-top: 18px;">
-          <a href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/TZ-AI-Debloater-Tool-v1.1.0-portable.exe" class="btn btn-secondary" style="width: 100%;">
-            Download Portable (.exe)
-          </a>
-        </div>
-      </div>
-
-      <!-- Standalone Terminal CLI -->
-      <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
-        <div>
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span class="badge badge-teal">Terminal CLI</span>
-            <span style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">2.1 MB</span>
-          </div>
-          <div class="card-title">Standalone CLI (ZIP)</div>
-          <p class="card-text">
-            Headless terminal binary (<code>tz-debloater.exe</code>) with 11 subcommands, JSON output, and exit codes for CI/CD scripting.
-          </p>
-        </div>
-        <div style="margin-top: 18px;">
-          <a href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v1.1.0/tz-debloater-v1.1.0-windows-x64.zip" class="btn btn-secondary" style="width: 100%;">
-            Download CLI (.zip)
-          </a>
-        </div>
-      </div>
+      <a class="tzd-link" style="font-family:var(--tzc-font-mono);font-size:12.5px;" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt</a>
     </div>
-
-    <section>
-      <h2>Cryptographic Verification (SHA-256)</h2>
-      <p>
-        Verify the integrity of downloaded binaries in Windows PowerShell using <code>Get-FileHash &lt;file&gt;</code> before execution:
-      </p>
-
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th style="width: 300px;">Artifact File</th>
-              <th>SHA-256 Checksum</th>
-            </tr>
-          </thead>
+    <div class="tzd-grid-3" data-os-grid="dl">
+      <article class="tzc-panel tzc-elevate tzs-card" data-os="windows"><div class="tzs-card-top"><span class="tzs-card-tag">Recommended · Win x64</span><span class="tzd-size">5.1 MB</span></div><h3 class="tzs-card-title">Windows Setup (NSIS)</h3><p class="tzs-card-desc">Per-user installer with Start Menu/desktop shortcuts, clean upgrade, and uninstaller.</p><a class="tzc-btn tzc-btn--primary tzc-btn--compact" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-Setup.exe"><span class="tzc-btn-label">Download .exe</span></a></article>
+      <article class="tzc-panel tzc-elevate tzs-card" data-os="windows"><div class="tzs-card-top"><span class="tzs-card-tag">Enterprise · Win x64</span><span class="tzd-size">7.3 MB</span></div><h3 class="tzs-card-title">Windows MSI</h3><p class="tzs-card-desc">Silent automated deployment via GPO, Intune, or SCCM (<code>msiexec /i /qn</code>).</p><a class="tzc-btn tzc-btn--compact" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-x64.msi"><span class="tzc-btn-label">Download .msi</span></a></article>
+      <article class="tzc-panel tzc-elevate tzs-card" data-os="windows"><div class="tzs-card-top"><span class="tzs-card-tag">Portable · Win x64</span><span class="tzd-size">15.0 MB</span></div><h3 class="tzs-card-title">Windows Portable</h3><p class="tzs-card-desc">Zero-install standalone binary ideal for USB technician toolkits.</p><a class="tzc-btn tzc-btn--compact" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-portable.exe"><span class="tzc-btn-label">Download Portable</span></a></article>
+      <article class="tzc-panel tzc-elevate tzs-card" data-os="windows"><div class="tzs-card-top"><span class="tzs-card-tag">CLI · Win x64</span><span class="tzd-size">2.1 MB</span></div><h3 class="tzs-card-title">Windows CLI (ZIP)</h3><p class="tzs-card-desc">Headless <code>tz-debloater.exe</code> with 11 subcommands, JSON output, and exit codes.</p><a class="tzc-btn tzc-btn--compact" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-debloater-v2.0.0-windows-x64.zip"><span class="tzc-btn-label">Download CLI .zip</span></a></article>
+      <article class="tzc-panel tzc-elevate tzs-card" data-os="macos"><div class="tzs-card-top"><span class="tzs-card-tag">Apple Silicon</span><span class="tzd-size">ARM64</span></div><h3 class="tzs-card-title">macOS M1–M4 (DMG)</h3><p class="tzs-card-desc">Drag-and-drop installer for Apple Silicon Macs with native Keychain vault support.</p><a class="tzc-btn tzc-btn--compact" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-aarch64.dmg"><span class="tzc-btn-label">Download ARM64 .dmg</span></a></article>
+      <article class="tzc-panel tzc-elevate tzs-card" data-os="macos"><div class="tzs-card-top"><span class="tzs-card-tag">CLI · ARM64</span><span class="tzd-size">macOS</span></div><h3 class="tzs-card-title">macOS ARM64 CLI</h3><p class="tzs-card-desc">Standalone Mach-O binary for Apple Silicon terminals and MCP agents.</p><a class="tzc-btn tzc-btn--compact" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-debloater-v2.0.0-macos-aarch64.tar.gz"><span class="tzc-btn-label">Download .tar.gz</span></a></article>
+      <article class="tzc-panel tzc-elevate tzs-card" data-os="macos"><div class="tzs-card-top"><span class="tzs-card-tag">Intel Mac</span><span class="tzd-size">x64</span></div><h3 class="tzs-card-title">macOS Intel (DMG)</h3><p class="tzs-card-desc">Desktop bundle compiled for Intel x86_64 macOS systems.</p><a class="tzc-btn tzc-btn--compact" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-x64.dmg"><span class="tzc-btn-label">Download x64 .dmg</span></a></article>
+      <article class="tzc-panel tzc-elevate tzs-card" data-os="macos"><div class="tzs-card-top"><span class="tzs-card-tag">CLI · x64</span><span class="tzd-size">macOS</span></div><h3 class="tzs-card-title">macOS Intel CLI</h3><p class="tzs-card-desc">Standalone Mach-O binary for Intel Mac shell scripting.</p><a class="tzc-btn tzc-btn--compact" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-debloater-v2.0.0-macos-x64.tar.gz"><span class="tzc-btn-label">Download .tar.gz</span></a></article>
+      <article class="tzc-panel tzc-elevate tzs-card" data-os="linux"><div class="tzs-card-top"><span class="tzs-card-tag">Universal · Linux</span><span class="tzd-size">x64</span></div><h3 class="tzs-card-title">Linux AppImage</h3><p class="tzs-card-desc">Single-file executable for Ubuntu, Fedora, Arch, and Debian workstations.</p><a class="tzc-btn tzc-btn--compact" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/TZ-AI-Debloater-Tool-v2.0.0-x64.AppImage"><span class="tzc-btn-label">Download AppImage</span></a></article>
+      <article class="tzc-panel tzc-elevate tzs-card" data-os="linux"><div class="tzs-card-top"><span class="tzs-card-tag">Debian / Ubuntu</span><span class="tzd-size">amd64</span></div><h3 class="tzs-card-title">Debian Package (.deb)</h3><p class="tzs-card-desc">Standard package with desktop menu entry and Secret Service vault support.</p><a class="tzc-btn tzc-btn--compact" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-ai-debloater_2.0.0_amd64.deb"><span class="tzc-btn-label">Download .deb</span></a></article>
+      <article class="tzc-panel tzc-elevate tzs-card" data-os="linux"><div class="tzs-card-top"><span class="tzs-card-tag">CLI · Linux</span><span class="tzd-size">x64</span></div><h3 class="tzs-card-title">Linux CLI (.tar.gz)</h3><p class="tzs-card-desc">POSIX-compliant ELF binary for SSH sessions, CI pipelines, and MCP agents.</p><a class="tzc-btn tzc-btn--compact" href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/tz-debloater-v2.0.0-linux-x64.tar.gz"><span class="tzc-btn-label">Download .tar.gz</span></a></article>
+    </div>
+  </section>
+  <section class="tzs-band">
+    <div class="tzc-panel tzs-doc-card">
+      <h2><span class="tzs-step-pill">SHA-256</span> Cryptographic Verification</h2>
+      <div class="tzd-table-wrap">
+        <table class="tzd-table">
+          <thead><tr><th>Artifact File</th><th>SHA-256 Checksum</th></tr></thead>
           <tbody>
-            <tr>
-              <td><code>TZ-AI-Debloater-Tool-v1.1.0-Setup.exe</code></td>
-              <td><code style="word-break: break-all;">45800d6ad98d8ee67e36cd89571709a84b1ba5baea55d50f4174fe34be4e1eee</code></td>
-            </tr>
-            <tr>
-              <td><code>TZ-AI-Debloater-Tool-v1.1.0-x64.msi</code></td>
-              <td><code style="word-break: break-all;">a99eee7de6f73e574be18c185c6dbf57520c2c3fa7e191bf7222303190b51690</code></td>
-            </tr>
-            <tr>
-              <td><code>TZ-AI-Debloater-Tool-v1.1.0-portable.exe</code></td>
-              <td><code style="word-break: break-all;">b6d120718d6fa76f7cc205632fac9f660ca1868a8bdc3719a7ecfc235ef26944</code></td>
-            </tr>
-            <tr>
-              <td><code>tz-debloater-v1.1.0-windows-x64.zip</code></td>
-              <td><code style="word-break: break-all;">887af9a241c5f99bfb9ac72178d82b680126fd6173cf21e2acc4f42e8859ae00</code></td>
-            </tr>
+            <tr><td><code>TZ-AI-Debloater-Tool-v2.0.0-Setup.exe</code></td><td><span class="tzd-hash-code">Pending GitHub Actions CI build (published in SHA256SUMS.txt)</span></td></tr>
+            <tr><td><code>TZ-AI-Debloater-Tool-v2.0.0-x64.msi</code></td><td><span class="tzd-hash-code">Pending GitHub Actions CI build (published in SHA256SUMS.txt)</span></td></tr>
+            <tr><td><code>TZ-AI-Debloater-Tool-v2.0.0-portable.exe</code></td><td><span class="tzd-hash-code">Pending GitHub Actions CI build (published in SHA256SUMS.txt)</span></td></tr>
+            <tr><td><code>tz-debloater-v2.0.0-windows-x64.zip</code></td><td><span class="tzd-hash-code">Pending GitHub Actions CI build (published in SHA256SUMS.txt)</span></td></tr>
+            <tr><td><code>TZ-AI-Debloater-Tool-v2.0.0-aarch64.dmg</code></td><td><span class="tzd-hash-code">Pending macOS-15 CI build (published in SHA256SUMS.txt)</span></td></tr>
+            <tr><td><code>tz-debloater-v2.0.0-macos-aarch64.tar.gz</code></td><td><span class="tzd-hash-code">Pending macOS-15 CI build (published in SHA256SUMS.txt)</span></td></tr>
+            <tr><td><code>TZ-AI-Debloater-Tool-v2.0.0-x64.dmg</code></td><td><span class="tzd-hash-code">Pending macOS-15-intel CI build (published in SHA256SUMS.txt)</span></td></tr>
+            <tr><td><code>tz-debloater-v2.0.0-macos-x64.tar.gz</code></td><td><span class="tzd-hash-code">Pending macOS-15-intel CI build (published in SHA256SUMS.txt)</span></td></tr>
+            <tr><td><code>TZ-AI-Debloater-Tool-v2.0.0-x64.AppImage</code></td><td><span class="tzd-hash-code">Pending ubuntu-22.04 CI build (published in SHA256SUMS.txt)</span></td></tr>
+            <tr><td><code>tz-ai-debloater_2.0.0_amd64.deb</code></td><td><span class="tzd-hash-code">Pending ubuntu-22.04 CI build (published in SHA256SUMS.txt)</span></td></tr>
+            <tr><td><code>tz-debloater-v2.0.0-linux-x64.tar.gz</code></td><td><span class="tzd-hash-code">Pending ubuntu-22.04 CI build (published in SHA256SUMS.txt)</span></td></tr>
           </tbody>
         </table>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section>
-      <h2>System Requirements & Compatibility</h2>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th style="width: 200px;">Component</th>
-              <th>Requirement</th>
-              <th>Notes</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Operating System</strong></td>
-              <td>Windows 10 64-bit (1809+) or Windows 11</td>
-              <td>x86_64 architecture natively supported</td>
-            </tr>
-            <tr>
-              <td><strong>Webview Runtime</strong></td>
-              <td>Microsoft Edge WebView2 Runtime</td>
-              <td>Pre-installed on modern Windows 10 & 11 builds</td>
-            </tr>
-            <tr>
-              <td><strong>Android Device</strong></td>
-              <td>Android 7.0 (Nougat) up to Android 15+</td>
-              <td>Developer Options & USB / Wireless Debugging enabled</td>
-            </tr>
-            <tr>
-              <td><strong>ADB Bridge</strong></td>
-              <td>Bundled or system Android Platform-Tools</td>
-              <td>Auto-downloads official Google platform-tools if not found</td>
-            </tr>
-            <tr>
-              <td><strong>Memory & Storage</strong></td>
-              <td>150 MB RAM · 60 MB free disk space</td>
-              <td>Ultra-lightweight Rust backend and local SQLite journal</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="callout">
-      <div class="callout-title">Clean Upgrade Guarantee</div>
-      <p class="callout-text">
-        Upgrading from a previous v1.0 build preserves all saved user settings, AI configurations, and OS credential vault entries automatically. The uninstaller removes local binaries and registry entries completely without leaving orphaned background services.
-      </p>
-    </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="site-footer-inner">
-      <div>
-        © 2026 <a href="https://tzlabs.in" target="_blank" rel="noopener">TZ Labs</a>. Free and Open Source under GPL-3.0.
+  <footer class="tzc-footer" aria-label="Footer">
+    <div class="tzc-footer-light-shaft" aria-hidden="true"></div>
+    <div class="tzc-footer-inner">
+      <div class="tzc-footer-top">
+        <div class="tzc-footer-brand">
+          <img class="tzc-footer-mark" src="/tz-debloater-mark.svg" alt="" width="52" height="52" />
+          <div>
+            <span class="tzc-footer-name">TZ AI Debloater Tool</span>
+            <span class="tzc-footer-tagline">Rootless Android maintenance, SafetyPolicy locks, CLI automation &amp; stdio MCP server.</span>
+          </div>
+        </div>
+        <div class="tzc-footer-actions">
+          <a class="tzc-btn tzc-btn--primary tzc-btn--compact" href="/download/"><span class="tzc-btn-label">Get v2.0.0</span><span class="tzc-btn-arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+          <a class="tzc-btn tzc-btn--compact" href="#top"><span class="tzc-btn-label">Back to top</span><span class="tzc-btn-arrow" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></span></a>
+        </div>
       </div>
-      <ul class="footer-links">
-        <li><a href="../">Overview</a></li>
-        <li><a href="./">Download</a></li>
-        <li><a href="../docs/">Docs</a></li>
-        <li><a href="../changelog/">Changelog</a></li>
-        <li><a href="../privacy/">Privacy</a></li>
-        <li><a href="../refer/">Share</a></li>
-      </ul>
+      <div class="tzc-footer-cols">
+        <div class="tzc-footer-col"><h4>Product</h4><ul><li><a href="/">Overview</a></li><li><a href="/#workspace-preview">Console Preview</a></li><li><a href="/download/">Downloads (11)</a></li><li><a href="/changelog/">Changelog</a></li></ul></div>
+        <div class="tzc-footer-col"><h4>Integration</h4><ul><li><a href="/docs/#cli">tz-debloater CLI</a></li><li><a href="/docs/#mcp">MCP AI Server</a></li><li><a href="/docs/#classification">3-Axis Safety</a></li><li><a href="/docs/#recovery">Journal &amp; Recovery</a></li></ul></div>
+        <div class="tzc-footer-col"><h4>Security</h4><ul><li><a href="/privacy/">Privacy Policy</a></li><li><a href="/docs/#safeguards">Hardware Locks</a></li><li><a href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL/releases/download/v2.0.0/SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt</a></li><li><a href="/#faq">FAQ</a></li></ul></div>
+        <div class="tzc-footer-col"><h4>Community</h4><ul><li><a href="https://github.com/technoezmobile/TZ-AI-PHONE-DEBLOATER-TOOL" target="_blank" rel="noopener">GitHub Repository</a></li><li><a href="/issues/">Issues &amp; Diagnostics</a></li><li><a href="/refer/">Share &amp; Badges</a></li><li><a href="https://tzlabs.in" target="_blank" rel="noopener">TZ Labs</a></li></ul></div>
+      </div>
+      <div class="tzc-footer-wm-wrap" aria-hidden="true">
+        <svg class="tzc-footer-wm-svg" viewBox="0 0 1440 165" preserveAspectRatio="xMidYMid meet" role="presentation">
+          <defs>
+            <linearGradient id="tz-deb-beam" x1="0" x2="1">
+              <stop offset="0" stop-color="var(--wm-beam-edge)" stop-opacity="0" />
+              <stop offset=".40" stop-color="var(--wm-beam-edge)" stop-opacity=".28" />
+              <stop offset=".50" stop-color="var(--wm-beam-peak)" stop-opacity="1" />
+              <stop offset=".60" stop-color="var(--wm-beam-mid)" stop-opacity=".28" />
+              <stop offset="1" stop-color="var(--wm-beam-edge)" stop-opacity="0" />
+              <animateTransform attributeName="gradientTransform" type="translate" values="-1;1;-1" dur="9s" repeatCount="indefinite" />
+            </linearGradient>
+          </defs>
+          <text class="tzc-wm-base" x="4" y="132" font-size="136" font-weight="900" font-family="var(--tzc-font-display)" textLength="1432" lengthAdjust="spacingAndGlyphs">tz ai debloater</text>
+          <text class="tzc-wm-beam" x="4" y="132" font-size="136" font-weight="900" font-family="var(--tzc-font-display)" textLength="1432" lengthAdjust="spacingAndGlyphs" fill="url(#tz-deb-beam)">tz ai debloater</text>
+        </svg>
+      </div>
+      <div class="tzc-footer-bottom">
+        <span>© 2026 TZ Labs. Free and Open Source under GPL-3.0.</span>
+        <div class="tzc-footer-links-inline"><a href="/privacy/">Privacy</a><a href="/docs/">Docs</a><a href="/download/">Download</a></div>
+      </div>
     </div>
   </footer>
+  <script type="module">
+    import { initAnimatedThemeTogglers } from '/js/theme.js';
+    initAnimatedThemeTogglers();
+  </script>
+  <script src="/concept-sections.js"></script>
 </body>
 </html>

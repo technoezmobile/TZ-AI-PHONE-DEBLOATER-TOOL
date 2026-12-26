@@ -12,8 +12,14 @@ import {
   XCircle,
   Info,
   X,
-  FileText
+  FileText,
+  ShieldCheck,
+  Database,
+  Copy,
+  Check,
+  Terminal
 } from 'lucide-react';
+import { isTauriRuntime } from '../utils/tauri';
 import {
   ActionPlan,
   DeviceInfo,
@@ -58,8 +64,22 @@ export const HistoryRecovery: React.FC<Props> = ({ device, user, onRefresh, onOp
 
   // Clear Journal Confirmation
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [copiedCli, setCopiedCli] = useState(false);
+
+  const handleCopyCli = (cmd: string) => {
+    navigator.clipboard?.writeText(cmd).catch(() => {});
+    setCopiedCli(true);
+    window.setTimeout(() => setCopiedCli(false), 1600);
+  };
 
   const loadHistory = async () => {
+    if (!isTauriRuntime()) {
+      setJournal([]);
+      setSnapshots([]);
+      setErrorMessage(null);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     setErrorMessage(null);
     try {
@@ -233,48 +253,69 @@ export const HistoryRecovery: React.FC<Props> = ({ device, user, onRefresh, onOp
     }
   };
 
+  const verifiedCount = journal.filter((j) => j.success).length;
+  const targetLabel = device ? `${device.brand || ''} ${device.model}`.trim() : 'No active target';
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <div className="jr-wrap fx-stagger">
+      {/* Page Header (matches Overview rhythm) */}
+      <div className="ov-head">
         <div>
-          <h1 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
-            Operation Journal & Device Recovery
-          </h1>
-          <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-            Audit trail of executed mutations, pre-change state records, and rollback operations
-          </p>
+          <h2>Journal &amp; Recovery</h2>
+          <p>Audit executed package changes, inspect pre-change state snapshots, and restore safely.</p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="ov-head-actions">
           <button
-            className="btn btn-secondary btn-sm"
+            type="button"
+            className="ov-pill-btn jr-opt-btn"
             onClick={() => {
               setSnapshotNote(`Manual checkpoint ${new Date().toLocaleTimeString()}`);
               setShowSnapshotModal(true);
             }}
             disabled={!device || !user}
+            title={!device || !user ? 'Connect an Android device and select a profile first' : 'Capture state snapshot'}
           >
-            <Camera size={13} />
+            <Camera size={14} strokeWidth={1.75} />
             Capture snapshot
           </button>
-          <button className="btn btn-secondary btn-sm" onClick={loadHistory} disabled={isLoading}>
-            <RotateCcw size={13} className={isLoading ? 'spin' : ''} />
-            Refresh
+          <button
+            type="button"
+            className="tzd-top-circle-btn"
+            onClick={loadHistory}
+            disabled={isLoading}
+            title="Refresh journal and snapshots"
+            aria-label="Refresh journal and snapshots"
+          >
+            <RotateCcw size={14} strokeWidth={1.75} className={isLoading ? 'spin' : ''} />
           </button>
         </div>
       </div>
 
+      {/* Browser Preview Glass Bar (single-purpose status, CLI copy lives in empty state below) */}
+      {!isTauriRuntime() && (
+        <div className="fx-preview-notice" role="status">
+          <div className="fx-preview-notice-left">
+            <Terminal size={15} strokeWidth={1.75} style={{ color: 'var(--accent-teal)', flexShrink: 0 }} />
+            <span>
+              Browser preview active. Local <code>operation_journal.json</code> reads and snapshot recovery require the desktop app or CLI.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Messages */}
       {errorMessage && (
-        <div className="error-banner">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="error-banner" role="alert">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+              <AlertTriangle size={15} strokeWidth={1.75} style={{ flexShrink: 0 }} />
               <span>{errorMessage}</span>
             </div>
             <button
+              type="button"
               onClick={() => setErrorMessage(null)}
-              style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}
+              aria-label="Dismiss error"
+              style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', display: 'flex' }}
             >
               <X size={14} />
             </button>
@@ -283,156 +324,175 @@ export const HistoryRecovery: React.FC<Props> = ({ device, user, onRefresh, onOp
       )}
 
       {successMessage && (
-        <div className="badge badge-teal" style={{ width: '100%', padding: '10px 14px', fontSize: 12, justifyContent: 'space-between' }}>
+        <div className="badge badge-teal" role="status" style={{ width: '100%', padding: '10px 14px', fontSize: 12.5, justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
+            <CheckCircle2 size={15} strokeWidth={1.75} style={{ flexShrink: 0 }} />
             <span>{successMessage}</span>
           </div>
           <button
+            type="button"
             onClick={() => setSuccessMessage(null)}
-            style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}
+            aria-label="Dismiss message"
+            style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', display: 'flex' }}
           >
             <X size={14} />
           </button>
         </div>
       )}
 
-      {/* Non-Root Rollback Disclaimers */}
-      <div className="card" style={{ padding: '12px 16px', fontSize: 12, lineHeight: 1.5 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-primary)', fontWeight: 600, marginBottom: 4 }}>
-          <Info size={14} style={{ color: 'var(--accent-teal)' }} />
-          State Recording and Rollback Boundaries
+      {/* 3-Column Glass Telemetry Strip */}
+      <section className="jr-stats-strip glass-mold" aria-label="Recovery summary">
+        <div className="jr-stat">
+          <span className="jr-stat-k">Recorded operations</span>
+          <span className="jr-stat-v">{journal.length}</span>
+          <span className="jr-stat-sub">
+            {journal.length > 0 ? `${verifiedCount} succeeded in audit trail` : 'Waiting for first change'}
+          </span>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, color: 'var(--text-secondary)' }}>
-          <div>
-            • <strong>State records:</strong> Snapshots document package status (enabled, disabled, uninstalled) per profile. They do not store application user data.
-          </div>
-          <div>
-            • <strong>Non-root restoration:</strong> Restoring re-enables or reinstalls the system APK preserved in the read-only /system partition. App data purged during uninstall cannot be recovered.
-          </div>
-          <div>
-            • <strong>Target protection:</strong> Recovery operations enforce target device serial and user profile identity to prevent accidental cross-device changes.
-          </div>
+        <div className="jr-stat">
+          <span className="jr-stat-k">Saved snapshots</span>
+          <span className="jr-stat-v">{snapshots.length}</span>
+          <span className="jr-stat-sub">Pre-change package state records</span>
         </div>
-      </div>
+        <div className="jr-stat">
+          <span className="jr-stat-k">Active target lock</span>
+          <span className="jr-stat-v" style={{ fontSize: device ? 18 : 20, paddingTop: 3 }}>
+            {targetLabel}
+          </span>
+          <span className="jr-stat-sub">
+            {device && user ? `Serial match enforced · User ${user.id}` : 'Connect USB or Wi-Fi ADB to unlock recovery'}
+          </span>
+        </div>
+      </section>
 
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid var(--border-hairline)' }}>
-        <button
-          onClick={() => setActiveTab('journal')}
-          style={{
-            background: 'none',
-            border: 'none',
-            borderBottom: activeTab === 'journal' ? '2px solid var(--accent-teal)' : '2px solid transparent',
-            color: activeTab === 'journal' ? 'var(--text-primary)' : 'var(--text-muted)',
-            padding: '8px 12px',
-            fontSize: 12,
-            fontWeight: 500,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            transition: 'color 120ms var(--ease-out)',
-          }}
-        >
-          <History size={14} />
-          Operation audit trail ({journal.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('snapshots')}
-          style={{
-            background: 'none',
-            border: 'none',
-            borderBottom: activeTab === 'snapshots' ? '2px solid var(--accent-teal)' : '2px solid transparent',
-            color: activeTab === 'snapshots' ? 'var(--text-primary)' : 'var(--text-muted)',
-            padding: '8px 12px',
-            fontSize: 12,
-            fontWeight: 500,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            transition: 'color 120ms var(--ease-out)',
-          }}
-        >
-          <Camera size={14} />
-          Saved snapshots ({snapshots.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('profiles')}
-          style={{
-            background: 'none',
-            border: 'none',
-            borderBottom: activeTab === 'profiles' ? '2px solid var(--accent-teal)' : '2px solid transparent',
-            color: activeTab === 'profiles' ? 'var(--text-primary)' : 'var(--text-muted)',
-            padding: '8px 12px',
-            fontSize: 12,
-            fontWeight: 500,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            transition: 'color 120ms var(--ease-out)',
-          }}
-        >
-          <FileText size={14} />
-          Profiles & Presets
-        </button>
+      {/* Segmented Molded Glass Pill Tabs */}
+      <div className="jr-tabs-bar">
+        <div className="jr-seg" role="tablist" aria-label="Journal views">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'journal'}
+            onClick={() => setActiveTab('journal')}
+            className={`jr-seg-tab ${activeTab === 'journal' ? 'is-active' : ''}`}
+          >
+            <History size={14} strokeWidth={1.75} />
+            <span>Audit trail</span>
+            <span className="jr-tab-count">{journal.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'snapshots'}
+            onClick={() => setActiveTab('snapshots')}
+            className={`jr-seg-tab ${activeTab === 'snapshots' ? 'is-active' : ''}`}
+          >
+            <Camera size={14} strokeWidth={1.75} />
+            <span>Snapshots</span>
+            <span className="jr-tab-count">{snapshots.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'profiles'}
+            onClick={() => setActiveTab('profiles')}
+            className={`jr-seg-tab ${activeTab === 'profiles' ? 'is-active' : ''}`}
+          >
+            <FileText size={14} strokeWidth={1.75} />
+            <span>Profiles &amp; presets</span>
+          </button>
+        </div>
 
         {activeTab === 'journal' && journal.length > 0 && (
           <button
+            type="button"
             onClick={() => setShowClearConfirm(true)}
-            className="btn btn-secondary btn-sm"
-            style={{ marginLeft: 'auto', marginBottom: 4 }}
+            className="ov-pill-btn jr-opt-btn"
+            style={{ color: 'var(--status-negative)', borderColor: 'var(--status-negative-border)' }}
           >
-            <Trash2 size={12} />
+            <Trash2 size={13} strokeWidth={1.75} />
             Clear journal
           </button>
         )}
       </div>
 
-      {/* Tab 1: Journal */}
+      {/* Tab 1: Journal Audit Trail */}
       {activeTab === 'journal' && (
-        <div className="data-table-container">
-          <div style={{ overflowY: 'auto' }}>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Timestamp</th>
-                  <th>Target device</th>
-                  <th>Package identifier</th>
-                  <th>Action</th>
-                  <th>Outcome</th>
-                  <th>Message</th>
-                  <th style={{ textAlign: 'right' }}>Rollback</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isLoading ? (
+        <section className="jr-surface glass-mold" aria-label="Operation audit trail">
+          {isLoading ? (
+            <div className="jr-empty">
+              <div className="jr-empty-ico">
+                <RotateCcw size={22} strokeWidth={1.75} className="spin" />
+              </div>
+              <h3>Loading local journal…</h3>
+              <p>Reading recorded operations and rollback metadata.</p>
+            </div>
+          ) : journal.length === 0 ? (
+            <div className="jr-empty">
+              <div className="jr-empty-ico">
+                <History size={22} strokeWidth={1.75} />
+              </div>
+              <h3>No operations recorded yet</h3>
+              <p>
+                Every package disable or user-scoped uninstall writes a verified pre-change record here so you can undo it in one click.
+              </p>
+              <div className="jr-cli-chip">
+                <span>tz-debloater history --json</span>
+                <button
+                  type="button"
+                  className="ov-pill-btn"
+                  style={{ height: 28, padding: '0 11px', fontSize: 11.5 }}
+                  onClick={() => handleCopyCli('tz-debloater history --json')}
+                >
+                  {copiedCli ? <Check size={12} strokeWidth={2} /> : <Copy size={12} strokeWidth={1.75} />}
+                  {copiedCli ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <div className="jr-empty-actions">
+                <button
+                  type="button"
+                  className="ov-pill-btn jr-opt-btn"
+                  onClick={() => setActiveTab('snapshots')}
+                >
+                  <Camera size={13} strokeWidth={1.75} />
+                  Open snapshots
+                </button>
+                <button
+                  type="button"
+                  className="ov-pill-btn jr-opt-btn"
+                  onClick={() => setActiveTab('profiles')}
+                >
+                  <FileText size={13} strokeWidth={1.75} />
+                  Import a profile
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="jr-table-scroll">
+              <table className="data-table">
+                <thead>
                   <tr>
-                    <td colSpan={7} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>
-                      Loading audit trail...
-                    </td>
+                    <th>Timestamp</th>
+                    <th>Target device</th>
+                    <th>Package identifier</th>
+                    <th>Action</th>
+                    <th>Outcome</th>
+                    <th>Message</th>
+                    <th style={{ textAlign: 'right' }}>Rollback</th>
                   </tr>
-                ) : journal.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>
-                      No recorded operations in local audit trail.
-                    </td>
-                  </tr>
-                ) : (
-                  journal.map((item) => {
+                </thead>
+                <tbody>
+                  {journal.map((item) => {
                     const matchesDevice = device?.serial === item.device_serial;
                     const matchesUser = user?.id === item.user_id;
 
                     return (
                       <tr key={item.entry_id}>
-                        <td style={{ color: 'var(--text-muted)', fontSize: 11, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                        <td style={{ color: 'var(--text-muted)', fontSize: 11.5, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                           {new Date(item.timestamp * 1000).toLocaleString()}
                         </td>
-                        <td style={{ fontSize: 11.5 }}>
+                        <td style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>
                           <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>{item.device_serial}</span>
-                          <span style={{ color: 'var(--text-muted)', marginLeft: 4 }}>(User {item.user_id})</span>
+                          <span style={{ color: 'var(--text-muted)', marginLeft: 5 }}>(User {item.user_id})</span>
                         </td>
                         <td style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--accent-teal)' }}>
                           {item.package_id}
@@ -453,17 +513,17 @@ export const HistoryRecovery: React.FC<Props> = ({ device, user, onRefresh, onOp
                         <td>
                           {item.success ? (
                             <span className="badge badge-teal">
-                              <CheckCircle2 size={10} /> Succeeded
+                              <CheckCircle2 size={11} strokeWidth={1.75} /> Succeeded
                             </span>
                           ) : (
                             <span className="badge badge-rose">
-                              <XCircle size={10} /> Failed
+                              <XCircle size={11} strokeWidth={1.75} /> Failed
                             </span>
                           )}
                         </td>
                         <td
                           style={{
-                            fontSize: 11.5,
+                            fontSize: 12,
                             color: 'var(--text-secondary)',
                             maxWidth: 240,
                             overflow: 'hidden',
@@ -475,7 +535,8 @@ export const HistoryRecovery: React.FC<Props> = ({ device, user, onRefresh, onOp
                         </td>
                         <td style={{ textAlign: 'right' }}>
                           <button
-                            className="btn btn-secondary btn-sm"
+                            type="button"
+                            className="btn btn-secondary btn-sm jr-opt-btn"
                             onClick={() => handleInitiateRollback(item)}
                             disabled={!matchesDevice || !matchesUser}
                             title={
@@ -484,60 +545,74 @@ export const HistoryRecovery: React.FC<Props> = ({ device, user, onRefresh, onOp
                                 : 'Propose inverse recovery action'
                             }
                           >
-                            <RotateCcw size={11} />
+                            <RotateCcw size={12} strokeWidth={1.75} />
                             Rollback
                           </button>
                         </td>
                       </tr>
                     );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
 
       {/* Tab 2: Snapshots */}
       {activeTab === 'snapshots' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 12 }}>
+        <div className="jr-snap-grid">
           {snapshots.length === 0 ? (
-            <div
-              className="card"
-              style={{
-                gridColumn: '1 / -1',
-                padding: 32,
-                textAlign: 'center',
-                color: 'var(--text-muted)',
-                fontSize: 12.5,
-              }}
-            >
-              No state snapshots saved yet. Snapshots are automatically recorded before applying AI plans, or can be captured manually.
-            </div>
+            <section className="jr-surface glass-mold" style={{ gridColumn: '1 / -1' }}>
+              <div className="jr-empty">
+                <div className="jr-empty-ico">
+                  <Camera size={22} strokeWidth={1.75} />
+                </div>
+                <h3>No saved snapshots yet</h3>
+                <p>
+                  Snapshots capture enabled, disabled, and uninstalled package states per profile before any batch change runs.
+                </p>
+                <div className="jr-empty-actions">
+                  <button
+                    type="button"
+                    className="ov-pill-btn jr-opt-btn"
+                    onClick={() => {
+                      setSnapshotNote(`Manual checkpoint ${new Date().toLocaleTimeString()}`);
+                      setShowSnapshotModal(true);
+                    }}
+                    disabled={!device || !user}
+                  >
+                    <Camera size={13} strokeWidth={1.75} />
+                    Capture snapshot
+                  </button>
+                </div>
+              </div>
+            </section>
           ) : (
             snapshots.map((snap) => (
-              <div key={snap.snapshot_id} className="card" style={{ padding: 14 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
+              <div key={snap.snapshot_id} className="jr-snap-card glass-mold">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                   <div>
-                    <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13 }}>
-                      {snap.note || 'State Snapshot'}
+                    <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 13.5 }}>
+                      {snap.note || 'State snapshot'}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, fontFamily: 'var(--font-mono)' }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3, fontFamily: 'var(--font-mono)' }}>
                       {snap.device_serial} · User {snap.user_id}
                     </div>
                   </div>
-                  <span className="badge badge-zinc" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                    {snap.package_states.length} packages
+                  <span className="badge badge-teal" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {snap.package_states.length} pkgs
                   </span>
                 </div>
 
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 12, fontVariantNumeric: 'tabular-nums' }}>
-                  Captured: {new Date(snap.timestamp * 1000).toLocaleString()}
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                  Captured {new Date(snap.timestamp * 1000).toLocaleString()}
                 </div>
 
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div>
                   <button
-                    className="btn btn-secondary btn-sm"
+                    type="button"
+                    className="ov-pill-btn jr-opt-btn"
                     onClick={() => setInspectingSnapshot(snap)}
                   >
                     View package states
@@ -551,52 +626,101 @@ export const HistoryRecovery: React.FC<Props> = ({ device, user, onRefresh, onOp
 
       {/* Tab 3: Profiles & Presets */}
       {activeTab === 'profiles' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div className="card" style={{ padding: 16 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
-              Export Connected Device Profile
+        <div className="jr-profiles-grid">
+          <section className="jr-profile-card glass-mold">
+            <div>
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 15.5, fontWeight: 650, color: 'var(--text-primary)', margin: 0 }}>
+                Export device profile
+              </h3>
+              <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.5 }}>
+                Save current package states for {device ? `${device.brand} ${device.model}` : 'your connected phone'} as reusable JSON.
+              </p>
             </div>
-            <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
-              Export current package configuration for {device ? `${device.brand} ${device.model}` : 'device'} into a shareable debloat profile
-            </p>
-            <button className="btn btn-secondary btn-sm" onClick={handleExportProfile} disabled={!device || !user}>
-              <Download size={13} />
-              Export current state profile
-            </button>
+            <div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm jr-opt-btn"
+                onClick={handleExportProfile}
+                disabled={!device || !user}
+              >
+                <Download size={13} strokeWidth={1.75} />
+                Export state profile
+              </button>
+            </div>
 
             {exportedProfileJson && (
-              <div style={{ marginTop: 12 }}>
-                <textarea
-                  className="input-field"
-                  style={{ width: '100%', height: 140, fontFamily: 'var(--font-mono)', fontSize: 11 }}
-                  readOnly
-                  value={exportedProfileJson}
-                />
-              </div>
+              <textarea
+                className="jr-textarea"
+                style={{ height: 150 }}
+                readOnly
+                value={exportedProfileJson}
+                aria-label="Exported profile JSON"
+              />
             )}
-          </div>
+          </section>
 
-          <div className="card" style={{ padding: 16 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
-              Import Profile Preset
+          <section className="jr-profile-card glass-mold">
+            <div>
+              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 15.5, fontWeight: 650, color: 'var(--text-primary)', margin: 0 }}>
+                Import profile preset
+              </h3>
+              <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.5 }}>
+                Paste a validated profile JSON to queue rules through local SafetyPolicy review.
+              </p>
             </div>
-            <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
-              Paste a validated debloat profile JSON document to load predefined package state rules
-            </p>
             <textarea
-              className="input-field"
-              placeholder="Paste profile JSON here..."
-              style={{ width: '100%', height: 100, fontFamily: 'var(--font-mono)', fontSize: 11, marginBottom: 8 }}
+              className="jr-textarea"
+              placeholder='{"profile_name": "Clean MIUI", "actions": [...]}'
+              style={{ height: 112 }}
               value={importProfileText}
               onChange={(e) => setImportProfileText(e.target.value)}
+              aria-label="Profile JSON to import"
             />
-            <button className="btn btn-secondary btn-sm" onClick={handleImportProfile} disabled={!importProfileText.trim()}>
-              <Upload size={13} />
-              Import profile preset
-            </button>
-          </div>
+            <div>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm jr-opt-btn"
+                onClick={handleImportProfile}
+                disabled={!importProfileText.trim()}
+              >
+                <Upload size={13} strokeWidth={1.75} />
+                Review imported rules
+              </button>
+            </div>
+          </section>
         </div>
       )}
+
+      {/* Calm 3-Column Glass Safety Boundary Strip (replaces boxy bullet list) */}
+      <section className="jr-boundaries glass-mold" aria-label="Rollback boundaries">
+        <div className="jr-boundary-item">
+          <span className="jr-boundary-ico" aria-hidden="true">
+            <Database size={14} strokeWidth={1.75} />
+          </span>
+          <div>
+            <strong>State records</strong>
+            <span>Snapshots record enabled, disabled, and uninstalled status per profile — not private app user data.</span>
+          </div>
+        </div>
+        <div className="jr-boundary-item">
+          <span className="jr-boundary-ico" aria-hidden="true">
+            <Info size={14} strokeWidth={1.75} />
+          </span>
+          <div>
+            <strong>Non-root restoration</strong>
+            <span>Restoring re-enables or reinstalls system APKs from the read-only partition without requiring root.</span>
+          </div>
+        </div>
+        <div className="jr-boundary-item">
+          <span className="jr-boundary-ico" aria-hidden="true">
+            <ShieldCheck size={14} strokeWidth={1.75} />
+          </span>
+          <div>
+            <strong>Target protection</strong>
+            <span>Recovery strictly enforces matching device serial and user profile ID before applying any change.</span>
+          </div>
+        </div>
+      </section>
 
       {/* Modal: Rollback Proposal */}
       {activeProposal && (

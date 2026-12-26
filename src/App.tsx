@@ -2,22 +2,28 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import {
   Smartphone,
-  Layers,
+  Package,
   Bot,
   History,
   Settings,
   Info,
   RefreshCw,
   ShieldCheck,
-  User,
   AlertCircle,
   AlertTriangle,
   Menu,
   X,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Command,
-  Keyboard
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Search,
+  Keyboard,
+  Sun,
+  Moon,
+  LayoutDashboard,
+  Terminal,
+  Radar,
+  Workflow
 } from 'lucide-react';
 import {
   ActionPlan,
@@ -38,6 +44,19 @@ import { AboutNotices } from './components/AboutNotices';
 import { CommandPalette } from './components/CommandPalette';
 import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { CandidateListModal } from './components/CandidateListModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { LiquidGlassLoader } from './components/LiquidGlassLoader';
+import { isTauriRuntime } from './utils/tauri';
+
+const TAB_TITLES: Record<string, { title: string; subtitle: string }> = {
+  devices: { title: 'Dashboard', subtitle: 'Device connection & safety layers' },
+  packages: { title: 'Package Explorer', subtitle: 'System, vendor & user packages' },
+  ai: { title: 'AI Assistant', subtitle: 'Scoped debloat planning' },
+  plan: { title: 'Action Plan', subtitle: 'Review before execution' },
+  history: { title: 'Journal & Recovery', subtitle: 'Snapshots & rollback' },
+  settings: { title: 'Settings', subtitle: 'Providers, theme & ADB' },
+  about: { title: 'About', subtitle: 'Version & architecture' },
+};
 
 const getInitialRouteState = (): {
   tab: 'devices' | 'packages' | 'ai' | 'plan' | 'history' | 'settings' | 'about';
@@ -149,6 +168,7 @@ export const App: React.FC = () => {
     return localStorage.getItem('tz_sidebar_compact') === 'true';
   });
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
+  const [flowsTreeOpen, setFlowsTreeOpen] = useState<boolean>(true);
 
   // Command Palette & Global Modals
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -161,6 +181,55 @@ export const App: React.FC = () => {
       localStorage.setItem('tz_sidebar_compact', String(next));
       return next;
     });
+  };
+
+  // Theme State (Dark Graphite + Porcelain Light parity)
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      return localStorage.getItem('tz_theme') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  // In-app Reduce Motion preference
+  const [reduceMotion, setReduceMotion] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('tz_reduce_motion') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const contentPaneRef = useRef<HTMLElement>(null);
+  const scrollPosRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('tz_theme', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.dataset.reduceMotion = reduceMotion ? 'true' : 'false';
+    try {
+      localStorage.setItem('tz_reduce_motion', String(reduceMotion));
+    } catch {
+      // ignore
+    }
+  }, [reduceMotion]);
+
+  const toggleThemeWithRipple = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => void };
+    if (!reduceMotion && typeof doc.startViewTransition === 'function') {
+      doc.startViewTransition(() => setTheme(next));
+    } else {
+      setTheme(next);
+    }
   };
 
   // Device & Connection State
@@ -232,6 +301,7 @@ export const App: React.FC = () => {
 
   // Load Initial Configuration
   const loadConfig = async () => {
+    if (!isTauriRuntime()) return;
     try {
       const cfg: AppConfig = await invoke('get_app_config');
       setConfig(cfg);
@@ -240,8 +310,20 @@ export const App: React.FC = () => {
     }
   };
 
-  // Check ADB Status
+  // Check ADB Status (falls back to localhost-only read-only dev bridge during `npm run dev`)
   const checkAdb = async () => {
+    if (!isTauriRuntime()) {
+      if (!import.meta.env.DEV) return null;
+      try {
+        const res = await fetch('/__dev_adb/status');
+        if (!res.ok) return null;
+        const status: AdbStatus = await res.json();
+        setAdbStatus(status);
+        return status;
+      } catch {
+        return null;
+      }
+    }
     try {
       const status: AdbStatus = await invoke('get_adb_status');
       setAdbStatus(status);
@@ -256,7 +338,15 @@ export const App: React.FC = () => {
   const refreshDevices = useCallback(async () => {
     await checkAdb();
     try {
-      const devs: DeviceInfo[] = await invoke('list_devices');
+      let devs: DeviceInfo[] = [];
+      if (isTauriRuntime()) {
+        devs = await invoke('list_devices');
+      } else if (import.meta.env.DEV) {
+        const res = await fetch('/__dev_adb/devices');
+        if (res.ok) devs = await res.json();
+      } else {
+        return;
+      }
       setDevices(devs);
 
       // Maintain selection or select first ready device using stable identity
@@ -288,6 +378,7 @@ export const App: React.FC = () => {
 
   // Synchronize Active Target with Backend Session
   useEffect(() => {
+    if (!isTauriRuntime()) return;
     invoke('set_active_target', {
       serial: selectedDevice?.state === 'Ready' ? selectedDevice.serial : null,
       userId: selectedUser?.id ?? null,
@@ -304,8 +395,16 @@ export const App: React.FC = () => {
       return;
     }
 
-    invoke<AndroidUser[]>('list_users', { deviceSerial: selectedDevice.serial })
-      .then((uList) => {
+    const fetchUsers = isTauriRuntime()
+      ? invoke<AndroidUser[]>('list_users', { deviceSerial: selectedDevice.serial })
+      : import.meta.env.DEV
+        ? fetch(`/__dev_adb/users?serial=${encodeURIComponent(selectedDevice.serial)}`).then((r) =>
+            r.ok ? r.json() : []
+          )
+        : Promise.resolve([]);
+
+    fetchUsers
+      .then((uList: AndroidUser[]) => {
         if (cancelled) return;
         setUsers(uList);
         if (uList.length > 0) {
@@ -355,10 +454,18 @@ export const App: React.FC = () => {
     setIsScanningPackages(true);
 
     try {
-      const pkgs: DevicePackage[] = await invoke('scan_packages', {
-        deviceSerial: serial,
-        userId,
-      });
+      let pkgs: DevicePackage[] = [];
+      if (isTauriRuntime()) {
+        pkgs = await invoke('scan_packages', {
+          deviceSerial: serial,
+          userId,
+        });
+      } else if (import.meta.env.DEV) {
+        const res = await fetch(
+          `/__dev_adb/packages?serial=${encodeURIComponent(serial)}&userId=${encodeURIComponent(String(userId))}`
+        );
+        if (res.ok) pkgs = await res.json();
+      }
       if (currentSeq === scanSequenceRef.current) {
         setPackages(pkgs);
       }
@@ -534,140 +641,201 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-container">
+      {/* Cloned WebGL2 Liquid-Glass TZ Intro Loader (Teal) */}
+      <LiquidGlassLoader theme={theme} reduceMotion={reduceMotion} />
+
+      {/* Continuous Animated Teal Aurora Wallpaper & Silk Wave Canvas */}
+      <div className="studio-ambient-canvas" aria-hidden="true">
+        <span className="studio-aurora-photo" />
+        <span className="studio-aurora-orb studio-aurora-orb-1" />
+        <span className="studio-aurora-orb studio-aurora-orb-2" />
+        <span className="studio-aurora-orb studio-aurora-orb-3" />
+      </div>
+
       {/* Mobile Drawer Backdrop */}
       {isMobileDrawerOpen && (
         <div className="sidebar-backdrop" onClick={() => setIsMobileDrawerOpen(false)} />
       )}
 
-      {/* Sidebar Navigation (Responsive Rail + Full Mode + Drawer) */}
-      <aside className={`sidebar ${isSidebarCompact ? 'sidebar-compact' : ''} ${isMobileDrawerOpen ? 'sidebar-drawer-open' : ''}`}>
-        <div className="sidebar-header">
-          <div className="sidebar-brand-group">
-            <div className="logo-badge">TZ</div>
-            <div className="logo-text-group">
-              <div className="logo-title">TZ AI DEBLOATER</div>
-              <div className="logo-sub">Desktop Tool</div>
+      {/* Unslopped Floating Glass Sidebar (`studio-sidebar-v2`) */}
+      <aside className={`sidebar studio-sidebar-v2 glass-mold ${isSidebarCompact ? 'sidebar-compact' : ''} ${isMobileDrawerOpen ? 'sidebar-drawer-open' : ''}`}>
+        {/* Collapse Toggle Knob — centered cleanly on the 60px header row, zero overlap */}
+        <button
+          type="button"
+          className="studio-sb-edge-knob"
+          onClick={toggleSidebarCompact}
+          title={isSidebarCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={isSidebarCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {isSidebarCompact ? <ChevronRight size={13} strokeWidth={2} /> : <ChevronLeft size={13} strokeWidth={2} />}
+        </button>
+
+        <div className="sidebar-inner-scroll">
+          {/* Brand Header (explicit justify-start overrides legacy index.css space-between!) */}
+          <div className="sb-brand-head">
+            <img className="tzd-brand-svg" src="/tz-debloater-mark.svg" alt="TZ Debloater" />
+            <div className="sb-brand-meta">
+              <div className="sb-brand-title">TZ Debloater</div>
+              <div className="sb-brand-sub">Android console</div>
             </div>
           </div>
-          <button
-            className="sidebar-toggle-btn"
-            onClick={toggleSidebarCompact}
-            title={isSidebarCompact ? 'Expand navigation' : 'Collapse navigation to rail'}
-            aria-label={isSidebarCompact ? 'Expand navigation' : 'Collapse navigation to rail'}
-          >
-            {isSidebarCompact ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
-          </button>
-        </div>
 
-        <ul className="sidebar-nav">
-          <li>
+          {/* Single Purposeful Active Target Card */}
+          <div className="sb-target-wrap">
             <button
-              className={`nav-item ${activeTab === 'devices' ? 'active' : ''}`}
+              type="button"
+              className="sb-target-card"
               onClick={() => handleTabChange('devices')}
-              title="Devices"
+              title="Manage connected Android devices"
             >
-              <Smartphone className="nav-icon" size={16} />
-              <span>Devices</span>
-              {devices.filter((d) => d.state === 'Ready').length > 0 && (
-                <span className="nav-badge">
-                  {devices.filter((d) => d.state === 'Ready').length}
+              <span className={`sb-target-ico ${selectedDevice?.state === 'Ready' ? 'is-ready' : ''}`}>
+                <Smartphone size={14} strokeWidth={1.75} />
+              </span>
+              <span className="sb-target-meta">
+                <span className="sb-target-title">
+                  {selectedDevice ? `${selectedDevice.brand || ''} ${selectedDevice.model}`.trim() : 'No device connected'}
                 </span>
+                <span className="sb-target-sub">
+                  {selectedDevice ? selectedDevice.serial : 'USB or Wi-Fi ADB'}
+                </span>
+              </span>
+              <span className={`sb-target-dot ${selectedDevice?.state === 'Ready' ? 'is-ready' : ''}`} aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Distinct Primary CTA + Quiet Search Trigger */}
+          <div className="sb-actions">
+            <button
+              type="button"
+              className="sb-cta-primary"
+              onClick={() => {
+                if (selectedDevice?.state === 'Ready') scanPackages();
+                else handleTabChange('devices');
+              }}
+              title="Scan connected device"
+            >
+              {isScanningPackages ? (
+                <RefreshCw size={15} strokeWidth={1.9} className="sb-spin" />
+              ) : (
+                <Radar size={15} strokeWidth={1.85} />
               )}
+              <span>{isScanningPackages ? 'Scanning…' : 'Scan device'}</span>
             </button>
-          </li>
 
-          <li>
             <button
-              className={`nav-item ${activeTab === 'packages' ? 'active' : ''}`}
-              onClick={() => handleTabChange('packages')}
-              title="Package Explorer"
+              type="button"
+              className="sb-search-pill"
+              onClick={() => setIsCommandPaletteOpen(true)}
+              title="Search tools (Ctrl+K)"
             >
-              <Layers className="nav-icon" size={16} />
-              <span>Package Explorer</span>
-              {packages.length > 0 && <span className="nav-badge">{packages.length}</span>}
+              <Search size={13} strokeWidth={1.75} />
+              <span className="sb-search-text">Search tools</span>
+              <kbd className="sb-search-kbd">Ctrl K</kbd>
             </button>
-          </li>
+          </div>
 
-          <li>
-            <button
-              className={`nav-item ${activeTab === 'ai' ? 'active' : ''}`}
-              onClick={() => handleTabChange('ai')}
-              title="AI Assistant"
-            >
-              <Bot className="nav-icon" size={16} />
-              <span>AI Assistant</span>
-            </button>
-          </li>
-
-          {reviewingPlan && (
+          {/* Clean Sentence-Case Navigation (meaningful counts only, zero decorative rainbow dots) */}
+          <ul className="sidebar-nav">
+            <li className="sb-group-label" aria-hidden="true">Core</li>
             <li>
-              <button
-                className={`nav-item ${activeTab === 'plan' ? 'active' : ''}`}
-                onClick={() => handleTabChange('plan')}
-                title="Review Plan"
-              >
-                <ShieldCheck className="nav-icon" size={16} />
-                <span>Review Plan</span>
-                <span className="nav-badge tag-warning">Pending</span>
+              <button className={`nav-item ${activeTab === 'devices' ? 'active' : ''}`} onClick={() => handleTabChange('devices')} title="Dashboard">
+                <LayoutDashboard size={15} strokeWidth={1.75} />
+                <span>Dashboard</span>
+                {devices.filter((d) => d.state === 'Ready').length > 0 && (
+                  <span className="sb-nav-count">{devices.filter((d) => d.state === 'Ready').length}</span>
+                )}
               </button>
             </li>
-          )}
+            <li>
+              <button className={`nav-item ${activeTab === 'history' ? 'active' : ''}`} onClick={() => handleTabChange('history')} title="Journal & Recovery">
+                <History size={15} strokeWidth={1.75} />
+                <span>Journal &amp; Recovery</span>
+              </button>
+            </li>
+            <li>
+              <button className={`nav-item ${activeTab === 'ai' ? 'active' : ''}`} onClick={() => handleTabChange('ai')} title="AI Assistant">
+                <Bot size={15} strokeWidth={1.75} />
+                <span>AI Assistant</span>
+              </button>
+            </li>
 
-          <li>
+            <li className="sb-group-label" aria-hidden="true">Maintenance</li>
+            <li>
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => setFlowsTreeOpen((v) => !v)}
+                aria-expanded={flowsTreeOpen}
+                title="Debloat flows"
+              >
+                <Workflow size={15} strokeWidth={1.75} />
+                <span>Debloat flows</span>
+                <ChevronDown
+                  size={13}
+                  strokeWidth={1.75}
+                  className={`sb-tree-chevron ${flowsTreeOpen ? 'is-open' : ''}`}
+                />
+              </button>
+              {flowsTreeOpen && (
+                <div className="sb-tree-branch">
+                  <button className={`nav-item ${activeTab === 'packages' ? 'active' : ''}`} onClick={() => handleTabChange('packages')} title="Package Explorer">
+                    <Package size={14} strokeWidth={1.75} />
+                    <span>Package Explorer</span>
+                    {packages.length > 0 && <span className="sb-nav-count">{packages.length}</span>}
+                  </button>
+                  {reviewingPlan && (
+                    <button className={`nav-item ${activeTab === 'plan' ? 'active' : ''}`} onClick={() => handleTabChange('plan')} title="Action Plan">
+                      <ShieldCheck size={14} strokeWidth={1.75} />
+                      <span>Action Plan</span>
+                      <span className="sb-nav-tag">Review</span>
+                    </button>
+                  )}
+                  <button className="nav-item" onClick={() => handleTabChange('settings')} title="CLI & MCP">
+                    <Terminal size={14} strokeWidth={1.75} />
+                    <span>CLI &amp; MCP</span>
+                  </button>
+                </div>
+              )}
+            </li>
+
+            <li className="sb-group-label" aria-hidden="true">System</li>
+            <li>
+              <button className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => handleTabChange('settings')} title="Settings">
+                <Settings size={15} strokeWidth={1.75} />
+                <span>Settings</span>
+              </button>
+            </li>
+            <li>
+              <button className={`nav-item ${activeTab === 'about' ? 'active' : ''}`} onClick={() => handleTabChange('about')} title="About">
+                <Info size={15} strokeWidth={1.75} />
+                <span>About</span>
+              </button>
+            </li>
+          </ul>
+
+          {/* Grounded Footer */}
+          <div className="sb-footer">
             <button
-              className={`nav-item ${activeTab === 'history' ? 'active' : ''}`}
-              onClick={() => handleTabChange('history')}
-              title="Journal & Recovery"
+              type="button"
+              className="sb-footer-shortcut"
+              onClick={() => setIsShortcutsModalOpen(true)}
+              title="Keyboard shortcuts (Ctrl+/)"
             >
-              <History className="nav-icon" size={16} />
-              <span>Journal & Recovery</span>
+              <span>Shortcuts</span>
+              <kbd>Ctrl /</kbd>
             </button>
-          </li>
-
-          <li>
-            <button
-              className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`}
-              onClick={() => handleTabChange('settings')}
-              title="Settings"
-            >
-              <Settings className="nav-icon" size={16} />
-              <span>Settings</span>
-            </button>
-          </li>
-
-          <li>
-            <button
-              className={`nav-item ${activeTab === 'about' ? 'active' : ''}`}
-              onClick={() => handleTabChange('about')}
-              title="About & Notices"
-            >
-              <Info className="nav-icon" size={16} />
-              <span>About & Notices</span>
-            </button>
-          </li>
-        </ul>
-
-        <div className="sidebar-footer">
-          <div>
-            ADB Bridge:{' '}
-            <span className={adbStatus?.found ? 'badge badge-teal' : 'badge badge-rose'}>
-              {adbStatus?.found ? 'Operational' : 'Missing'}
-            </span>
           </div>
-          <div style={{ marginTop: 2 }}>
-            Target: <code>{selectedDevice ? selectedDevice.serial : 'None'}</code>
-          </div>
-          <div style={{ marginTop: 2, color: 'var(--text-muted)' }}>v1.1.0 · GPL-3.0</div>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="main-wrapper">
-        {/* Top Persistent Target Strip */}
-        <header className="top-bar">
+        {/* Cloned Floating Rounded-22px Topbar (exact dark-dashboard.webp chrome!) */}
+        <header className="top-bar glass-mold">
+          <span className="studio-topbar-glint" aria-hidden="true" />
           <div className="top-bar-left">
             <button
-              className="drawer-hamburger-btn"
+              className="drawer-hamburger-btn tzd-top-circle-btn"
               onClick={() => setIsMobileDrawerOpen(!isMobileDrawerOpen)}
               title="Open navigation menu"
               aria-label="Open navigation menu"
@@ -675,74 +843,68 @@ export const App: React.FC = () => {
               <Menu size={15} />
             </button>
 
-            {selectedDevice ? (
-              <div className="target-strip">
-                <span style={{ color: 'var(--text-muted)' }}>Target:</span>
-                <span className="target-model-brand">
-                  {selectedDevice.brand ? `${selectedDevice.brand} ${selectedDevice.model}` : selectedDevice.model}
-                </span>
-                <span className="target-serial-code">{selectedDevice.serial}</span>
-                <span className={selectedDevice.state === 'Ready' ? 'badge badge-teal' : 'badge badge-amber'}>
-                  {typeof selectedDevice.state === 'string' ? selectedDevice.state : 'Unknown'}
-                </span>
-                {selectedUser && (
-                  <span className="badge badge-zinc">
-                    <User size={11} /> {selectedUser.display_label}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 12 }}>
-                <AlertCircle size={14} style={{ color: 'var(--status-warning)' }} />
-                <span>No active target device. Connect phone via USB or Wireless ADB.</span>
-              </div>
-            )}
+            <div className="tb-title-stack">
+              <h1>{TAB_TITLES[activeTab]?.title ?? 'Overview Dashboard'}</h1>
+              <p>{TAB_TITLES[activeTab]?.subtitle ?? 'Android maintenance & safety console'}</p>
+            </div>
           </div>
 
-          <div className="top-bar-right" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div className="top-bar-right">
             <button
-              className="btn btn-secondary btn-sm"
+              className="tzd-top-circle-btn"
               onClick={() => setIsCommandPaletteOpen(true)}
-              title="Command Palette (Ctrl+K)"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5 }}
+              title="Search tools (Ctrl+K)"
+              aria-label="Search tools"
             >
-              <Command size={11} />
-              <span>Commands</span>
-              <kbd
-                style={{
-                  background: 'var(--surface-deep)',
-                  border: '1px solid var(--border-hairline)',
-                  borderRadius: 3,
-                  padding: '1px 4px',
-                  fontSize: 10,
-                  fontFamily: 'var(--font-mono)',
-                  color: 'var(--text-muted)',
-                }}
-              >
-                Ctrl+K
-              </kbd>
+              <Search size={15} strokeWidth={1.75} />
             </button>
 
             <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => setIsShortcutsModalOpen(true)}
-              title="Keyboard Shortcuts Guide (Ctrl+/ or ?)"
-              style={{ padding: '5px 8px' }}
+              className={`tzd-top-circle-btn ${activeTab === 'history' ? 'is-active' : ''}`}
+              onClick={() => handleTabChange('history')}
+              title="Journal & Recovery"
+              aria-label="Journal & Recovery"
+              aria-current={activeTab === 'history' ? 'page' : undefined}
             >
-              <Keyboard size={12} />
+              <History size={15} strokeWidth={1.75} />
             </button>
 
-            {selectedDevice && selectedDevice.state === 'Ready' && (
-              <button
-                className="btn btn-secondary btn-sm"
-                onClick={scanPackages}
-                disabled={isScanningPackages}
-              >
-                <RefreshCw size={12} className={isScanningPackages ? 'spin' : ''} />
-                {isScanningPackages ? 'Scanning packages...' : 'Rescan packages'}
-              </button>
-            )}
+            <button
+              className={`tzd-top-circle-btn ${selectedDevice?.state !== 'Ready' && activeTab === 'ai' ? 'is-active' : ''}`}
+              onClick={() => {
+                if (selectedDevice?.state === 'Ready') scanPackages();
+                else handleTabChange('ai');
+              }}
+              title={selectedDevice?.state === 'Ready' ? 'Rescan device' : 'AI Assistant'}
+              aria-label={selectedDevice?.state === 'Ready' ? 'Rescan device' : 'AI Assistant'}
+              aria-current={selectedDevice?.state !== 'Ready' && activeTab === 'ai' ? 'page' : undefined}
+            >
+              {selectedDevice?.state === 'Ready' ? (
+                <RefreshCw size={15} strokeWidth={1.75} />
+              ) : (
+                <Bot size={15} strokeWidth={1.75} />
+              )}
+            </button>
+
+            <button
+              className="tzd-top-circle-btn"
+              onClick={toggleThemeWithRipple}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {theme === 'dark' ? <Sun size={15} strokeWidth={1.75} /> : <Moon size={15} strokeWidth={1.75} />}
+            </button>
+
+            <button
+              className="tzd-avatar-btn"
+              onClick={() => setIsShortcutsModalOpen(true)}
+              title="Keyboard shortcuts (Ctrl+/)"
+              aria-label="Keyboard shortcuts"
+            >
+              <Keyboard size={15} strokeWidth={1.75} />
+            </button>
           </div>
+          <div className="pane-scroll-progress" aria-hidden="true" />
         </header>
 
         {routeRecoveryNotice && (
@@ -790,8 +952,20 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {/* Content Pane */}
-        <main className="content-pane">
+        {/* Content Pane with Scroll Progress & Smooth Page Transitions */}
+        <main
+          ref={contentPaneRef}
+          className="content-pane"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            scrollPosRef.current[activeTab] = el.scrollTop;
+            const max = Math.max(1, el.scrollHeight - el.clientHeight);
+            const prog = el.scrollHeight > el.clientHeight + 4 ? el.scrollTop / max : 0;
+            document.documentElement.style.setProperty('--pane-scroll-prog', prog.toFixed(3));
+          }}
+        >
+          <ErrorBoundary sectionName={activeTab}>
+            <div key={activeTab} className="fx-page-enter">
           {activeTab === 'devices' && (
             <DeviceDashboard
               adbStatus={adbStatus}
@@ -799,6 +973,8 @@ export const App: React.FC = () => {
               selectedDevice={selectedDevice}
               users={users}
               selectedUser={selectedUser}
+              packageCount={packages.length}
+              onOpenHistory={() => handleTabChange('history')}
               onSelectDevice={(d) => setSelectedDevice(d)}
               onSelectUser={(u) => setSelectedUser(u)}
               onRefresh={refreshDevices}
@@ -815,7 +991,7 @@ export const App: React.FC = () => {
             />
           )}
 
-          {config.connections.length > 0 && (
+          {(config.connections.length > 0 || activeTab === 'ai') && (
             <div style={{ display: activeTab === 'ai' ? 'contents' : 'none' }}>
               <AiAssistant
                 device={selectedDevice}
@@ -836,18 +1012,14 @@ export const App: React.FC = () => {
             </div>
           )}
 
-          {activeTab === 'plan' && reviewingPlan && (
-            <ActionPlanReview
-              plan={reviewingPlan}
-              device={selectedDevice}
-              user={selectedUser}
-              packages={packages}
-              onClose={() => {
-                setReviewingPlan(null);
-                setActiveTab('ai');
-              }}
-              onExecutionCompleted={handlePlanExecuted}
-            />
+          {activeTab === 'plan' && !reviewingPlan && (
+            <div className="empty-state" style={{ padding: '48px 24px', textAlign: 'center' }}>
+              <ShieldCheck size={32} style={{ color: 'var(--accent-teal)', marginBottom: 10 }} />
+              <div style={{ fontSize: 16, fontWeight: 600 }}>No pending Action Plan</div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6 }}>
+                Run an audit inside AI Assistant or CLI to generate a safety-checked plan.
+              </div>
+            </div>
           )}
 
           {activeTab === 'history' && (
@@ -867,21 +1039,66 @@ export const App: React.FC = () => {
               config={config}
               onSaveConfig={handleSaveConfig}
               onRefreshDevices={refreshDevices}
+              theme={theme}
+              onToggleTheme={toggleThemeWithRipple}
+              reduceMotion={reduceMotion}
+              onToggleReduceMotion={() => setReduceMotion((prev) => !prev)}
             />
           )}
 
           {activeTab === 'about' && <AboutNotices />}
+            </div>
+          </ErrorBoundary>
         </main>
       </div>
 
-      {/* Floating Modal for Action Plan Review if reviewing plan outside plan tab */}
-      {reviewingPlan && activeTab !== 'plan' && (
+      {/* Floating Liquid-Glass Mobile Bottom Dock (< 768px) */}
+      <nav className="tzd-mobile-dock glass-mold" aria-label="Quick navigation">
+        <button
+          type="button"
+          className={`tzd-dock-btn ${activeTab === 'devices' ? 'is-active' : ''}`}
+          onClick={() => handleTabChange('devices')}
+        >
+          <LayoutDashboard size={17} strokeWidth={1.75} />
+          <span>Dashboard</span>
+        </button>
+        <button
+          type="button"
+          className={`tzd-dock-btn ${activeTab === 'packages' ? 'is-active' : ''}`}
+          onClick={() => handleTabChange('packages')}
+        >
+          <Package size={17} strokeWidth={1.75} />
+          <span>Packages</span>
+        </button>
+        <button
+          type="button"
+          className={`tzd-dock-btn ${activeTab === 'ai' ? 'is-active' : ''}`}
+          onClick={() => handleTabChange('ai')}
+        >
+          <Bot size={17} strokeWidth={1.75} />
+          <span>AI</span>
+        </button>
+        <button
+          type="button"
+          className={`tzd-dock-btn ${activeTab === 'settings' ? 'is-active' : ''}`}
+          onClick={() => handleTabChange('settings')}
+        >
+          <Settings size={17} strokeWidth={1.75} />
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      {/* Floating Glass Modal for Action Plan Review (always centered above shell) */}
+      {reviewingPlan && (
         <ActionPlanReview
           plan={reviewingPlan}
           device={selectedDevice}
           user={selectedUser}
           packages={packages}
-          onClose={() => setReviewingPlan(null)}
+          onClose={() => {
+            setReviewingPlan(null);
+            if (activeTab === 'plan') setActiveTab('ai');
+          }}
           onExecutionCompleted={handlePlanExecuted}
         />
       )}

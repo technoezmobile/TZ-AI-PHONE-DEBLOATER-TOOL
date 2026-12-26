@@ -1,20 +1,28 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import {
-  Send,
+  ArrowUp,
   Square,
-  RefreshCw,
   AlertTriangle,
   ArrowRight,
   Trash2,
   ShieldCheck,
   Package,
-  Bot,
-  ListFilter
+  ListFilter,
+  BatteryCharging,
+  Gamepad2,
+  EyeOff,
+  RotateCcw,
+  Copy,
+  Check,
+  ShieldAlert,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { MessageText } from './MessageText';
 import { CandidateListModal } from './CandidateListModal';
+import { ApiKeyMenu, ModelMenu } from './AiMenus';
+import { isTauriRuntime } from '../utils/tauri';
 import {
   ActionPlan,
   AndroidUser,
@@ -29,7 +37,7 @@ import {
   ShortcutIntent,
   StreamChunkPayload,
   StreamDonePayload,
-  StreamErrorPayload
+  StreamErrorPayload,
 } from '../types';
 
 interface Props {
@@ -44,6 +52,117 @@ interface Props {
   onUpdateConfig: (updated: AppConfig) => Promise<void>;
 }
 
+type ScriptGroup = 'all' | 'bloat' | 'privacy' | 'perf';
+
+interface PromptScript {
+  id: string;
+  group: Exclude<ScriptGroup, 'all'>;
+  label: string;
+  desc: string;
+  intent: ShortcutIntent | null;
+  prompt: string;
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
+  action?: 'candidates';
+}
+
+const SCRIPT_TABS: Array<{ id: ScriptGroup; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'bloat', label: 'Bloat & Ads' },
+  { id: 'privacy', label: 'Privacy' },
+  { id: 'perf', label: 'Performance' },
+];
+
+const PROMPT_SCRIPTS: PromptScript[] = [
+  {
+    id: 'bloatware',
+    group: 'bloat',
+    label: 'Review bloatware',
+    desc: 'OEM, carrier, and preinstalled promo candidates with reasons.',
+    intent: 'ReviewBloatware',
+    prompt:
+      'Review bloatware: show recommended debloat candidates across OEM, carrier, and promotional packages with reasons and a structured plan for review.',
+    icon: ShieldCheck,
+  },
+  {
+    id: 'promos',
+    group: 'bloat',
+    label: 'Uninstall promos',
+    desc: 'Per-user removal plan for eligible promotional apps.',
+    intent: 'UninstallPromos',
+    prompt:
+      'Uninstall promos: propose Uninstall for this user only for eligible promotional apps installed for this profile. Keep explicit confirmation.',
+    icon: Trash2,
+  },
+  {
+    id: 'trackers',
+    group: 'privacy',
+    label: 'Review trackers',
+    desc: 'Catalog-verified telemetry, analytics, and ad SDKs only.',
+    intent: 'ReviewTrackers',
+    prompt:
+      'Review trackers: restrict candidates strictly to catalog-supported tracking, telemetry, and analytics packages. Leave unrelated promotional apps out.',
+    icon: EyeOff,
+  },
+  {
+    id: 'privacy',
+    group: 'privacy',
+    label: 'Privacy hardening',
+    desc: 'Diagnostic uploaders, feedback agents, and ad-ID services.',
+    intent: null,
+    prompt:
+      'Identify non-essential diagnostic uploaders, feedback agents, and advertising-ID packages eligible for disabling. Preserve Play Protect, security updates, and banking compatibility.',
+    icon: ShieldAlert,
+  },
+  {
+    id: 'battery',
+    group: 'perf',
+    label: 'Battery & wake locks',
+    desc: 'Background sync, push hubs, and idle drainers.',
+    intent: null,
+    prompt:
+      'Audit eligible background services, push hubs, and preinstalled sync agents that may drain battery while keeping notifications, alarms, and calling intact.',
+    icon: BatteryCharging,
+  },
+  {
+    id: 'gaming',
+    group: 'perf',
+    label: 'Gaming & overlays',
+    desc: 'Game hubs, boosters, and ad-supported app launchers.',
+    intent: null,
+    prompt:
+      'Inspect preinstalled game centers, overlay boosters, and ad-supported app stores. Recommend safe disables without touching GPU drivers or thermal services.',
+    icon: Gamepad2,
+  },
+  {
+    id: 'candidates',
+    group: 'bloat',
+    label: 'List candidates',
+    desc: 'Read-only inventory check for the active profile.',
+    intent: null,
+    prompt: '',
+    icon: ListFilter,
+    action: 'candidates',
+  },
+  {
+    id: 'restore',
+    group: 'perf',
+    label: 'Restore safety audit',
+    desc: 'Review previously disabled or removed packages for rollback.',
+    intent: null,
+    prompt:
+      'Review any previously disabled or uninstalled packages for this user profile and flag any entries recommended to restore for stability or OTA updates.',
+    icon: RotateCcw,
+  },
+];
+
+const WELCOME_MSG: ChatMessage = {
+  id: 'welcome',
+  role: 'assistant',
+  content:
+    'Describe what you want removed or preserved on your Android device. I will inspect the package catalog and generate an explicit, reviewable action plan before anything changes.',
+  timestamp: Date.now(),
+};
+
 export const AiAssistant: React.FC<Props> = ({
   device,
   user,
@@ -54,54 +173,54 @@ export const AiAssistant: React.FC<Props> = ({
   onSelectPackage,
   onUpdateConfig,
 }) => {
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      content:
-        'I am your debloating assistant inside **TZ AI DEBLOATER TOOL**.\n\nDescribe what you want removed or preserved on your phone (e.g. *"remove promotional apps, analytics bloatware, and Facebook tracking while keeping camera, banking, and system updates"*). I will inspect your device catalog and produce an explicit, reviewable action plan.',
-      timestamp: Date.now(),
-    },
-  ]);
-
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MSG]);
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [currentRequestId, setCurrentRequestId] = useState<string | null>(null);
   const [showCandidateModal, setShowCandidateModal] = useState(false);
+  const [scriptGroup, setScriptGroup] = useState<ScriptGroup>('all');
+  const [showScriptsMenu, setShowScriptsMenu] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Active Connection & Discovered Models
   const activeConn = config.connections.find((c) => c.id === config.active_connection_id) || config.connections[0];
   const [discoveredModels, setDiscoveredModels] = useState<DiscoveredModel[]>([]);
   const [isDiscoveringModels, setIsDiscoveringModels] = useState(false);
 
-  // Error & Diagnostic state
   const [activeError, setActiveError] = useState<ClassifiedError | null>(null);
   const [showErrorDiagnostics, setShowErrorDiagnostics] = useState(false);
 
   const activeRequestRef = useRef<string | null>(null);
   const listenersReady = useRef<Promise<unknown>>(Promise.resolve());
   const discoverySequence = useRef(0);
-  const [modelSearch, setModelSearch] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
+
+  const hasConversation = messages.length > 1;
+  const canExecuteLive = Boolean(activeConn && device?.state === 'Ready' && user && config.ai_consent_given && isTauriRuntime());
+
+  const visibleScripts = useMemo(
+    () => (scriptGroup === 'all' ? PROMPT_SCRIPTS : PROMPT_SCRIPTS.filter((s) => s.group === scriptGroup)),
+    [scriptGroup]
+  );
+  const activeTabIdx = Math.max(0, SCRIPT_TABS.findIndex((t) => t.id === scriptGroup));
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isStreaming]);
+    if (hasConversation || isStreaming) scrollToBottom();
+  }, [messages, isStreaming, hasConversation]);
 
-  // Bounded auto-growing textarea (liquid-multimodal-input pattern)
+  // Bounded auto-growing textarea
   useEffect(() => {
     const ta = taRef.current;
     if (!ta) return;
     ta.style.height = 'auto';
-    ta.style.height = `${Math.min(Math.max(ta.scrollHeight, 44), 140)}px`;
+    ta.style.height = `${Math.min(Math.max(ta.scrollHeight, 28), 140)}px`;
   }, [input]);
 
-  // Post plan execution results into the conversation thread when completed
+  // Post execution report into thread
   useEffect(() => {
     if (!lastExecutionReport) return;
     const { plan, outcomes } = lastExecutionReport;
@@ -120,9 +239,10 @@ export const AiAssistant: React.FC<Props> = ({
     const selectedCount = plan.actions.filter((a) => a.selected && !a.is_protected && a.is_executable !== false).length;
     const skipped = selectedCount > outcomes.length ? selectedCount - outcomes.length : 0;
 
-    let summaryText = `### Plan Execution Report\n\n` +
+    let summaryText =
+      `### Plan Execution Report\n\n` +
       `**Target Device**: \`${plan.target_device_serial}\` · **User Profile**: \`User ${plan.target_user_id}\`\n\n` +
-      `**Summary**: **${newlySucc}** newly succeeded, **${alreadyRemoved.length}** already removed / in requested state, **${newlyFail}** failed, **${skipped}** skipped (${selectedCount} total requested).\n\n` +
+      `**Summary**: **${newlySucc}** newly succeeded, **${alreadyRemoved.length}** already in requested state, **${newlyFail}** failed, **${skipped}** skipped (${selectedCount} total requested).\n\n` +
       `| Package | Action | Result | Details |\n` +
       `| :--- | :--- | :--- | :--- |\n`;
 
@@ -134,7 +254,7 @@ export const AiAssistant: React.FC<Props> = ({
     }
 
     if (newlyFail > 0 || skipped > 0) {
-      summaryText += `\n> [!NOTE]\n> Failed or skipped actions can be retried using the **Create retry plan** button in the review modal or by asking below.`;
+      summaryText += `\n> [!NOTE]\n> Failed or skipped actions can be retried using **Create retry plan** in the review modal or by asking below.`;
     }
 
     setMessages((prev) => [
@@ -148,97 +268,29 @@ export const AiAssistant: React.FC<Props> = ({
     ]);
   }, [lastExecutionReport]);
 
-  // Discover models for active connection
-  const handleDiscoverModels = async () => {
-    if (!activeConn) return;
-    const sequence = ++discoverySequence.current;
-    setIsDiscoveringModels(true);
-    try {
-      const all: DiscoveredModel[] = [];
-      const seen = new Set<string>();
-      let token: string | null = null;
-      do {
-        const res: ModelDiscoveryResult = await invoke('discover_models', {
-          connectionId: activeConn.id,
-          pageToken: token,
-        });
-        if (sequence !== discoverySequence.current) return;
-        all.push(...res.models);
-        token = res.next_page_token;
-        if (token && seen.has(token)) throw new Error('Repeated model pagination token');
-        if (token) seen.add(token);
-      } while (token && seen.size < 100);
-
-      // De-duplicate by id
-      const unique = Array.from(new Map(all.map((m) => [m.id, m])).values());
-      setDiscoveredModels(unique);
-      setActiveError(null);
-    } catch (e: any) {
-      console.error('Model discovery error:', e);
-      setActiveError({
-        error_type: 'ModelUnavailable',
-        message: e.message || 'Model discovery failed',
-        suggested_action: 'Check connection credentials or enter manual model ID in Settings',
-        diagnostic_details: JSON.stringify(e),
-        http_status: null,
-      });
-    } finally {
-      setIsDiscoveringModels(false);
-    }
-  };
-
-  // Sync selected model across chat picker and settings
-  const handleSelectModel = async (modelId: string) => {
-    if (!activeConn) return;
-    const updated = config.connections.map((c) =>
-      c.id === activeConn.id ? { ...c, selected_model: modelId, manual_model_id: null } : c
-    );
-    await onUpdateConfig({ ...config, connections: updated });
-  };
-
-  // Change active connection profile
-  const handleSelectConnection = async (connId: string) => {
-    await handleStopGeneration();
-    await onUpdateConfig({ ...config, active_connection_id: connId });
-    setDiscoveredModels([]);
-    setActiveError(null);
-  };
-
-  // Clear conversation history
-  const handleClearChat = () => {
-    if (isStreaming) return;
-    setMessages([
-      {
-        id: 'welcome',
-        role: 'assistant',
-        content:
-          'I am your debloating assistant inside **TZ AI DEBLOATER TOOL**.\n\nDescribe what you want removed or preserved on your phone (e.g. *"remove promotional apps, analytics bloatware, and Facebook tracking while keeping camera, banking, and system updates"*). I will inspect your device catalog and produce an explicit, reviewable action plan.',
-        timestamp: Date.now(),
-      },
-    ]);
-    setActiveError(null);
-  };
-
-  // Setup streaming event listeners
+  // Setup streaming event listeners (guarded outside Tauri)
   useEffect(() => {
+    if (!isTauriRuntime()) {
+      listenersReady.current = Promise.resolve();
+      return;
+    }
+
     const unlistenChunk = listen<StreamChunkPayload>('ai-stream-chunk', (event) => {
       if (event.payload.request_id === activeRequestRef.current && activeRequestRef.current !== null) {
         setMessages((prev) => {
           const last = prev[prev.length - 1];
           if (last && last.role === 'assistant') {
-            const updated = { ...last, content: last.content + event.payload.text };
-            return [...prev.slice(0, -1), updated];
-          } else {
-            return [
-              ...prev,
-              {
-                id: Date.now().toString(),
-                role: 'assistant',
-                content: event.payload.text,
-                timestamp: Date.now(),
-              },
-            ];
+            return [...prev.slice(0, -1), { ...last, content: last.content + event.payload.text }];
           }
+          return [
+            ...prev,
+            {
+              id: Date.now().toString(),
+              role: 'assistant',
+              content: event.payload.text,
+              timestamp: Date.now(),
+            },
+          ];
         });
       }
     });
@@ -248,12 +300,7 @@ export const AiAssistant: React.FC<Props> = ({
       setMessages((prev) => {
         const last = prev[prev.length - 1];
         if (last && last.role === 'assistant') {
-          const updated = {
-            ...last,
-            plan_id: event.payload.plan.id,
-            plan: event.payload.plan,
-          };
-          return [...prev.slice(0, -1), updated];
+          return [...prev.slice(0, -1), { ...last, plan_id: event.payload.plan.id, plan: event.payload.plan }];
         }
         return prev;
       });
@@ -310,18 +357,120 @@ export const AiAssistant: React.FC<Props> = ({
     };
   }, []);
 
-  if (!activeConn) return <div className="card">Loading AI connections...</div>;
+  const handleDiscoverModels = async () => {
+    if (!activeConn) return;
+    const sequence = ++discoverySequence.current;
+    setIsDiscoveringModels(true);
+    try {
+      const all: DiscoveredModel[] = [];
+      const seen = new Set<string>();
+      let token: string | null = null;
+      do {
+        const res: ModelDiscoveryResult = await invoke('discover_models', {
+          connectionId: activeConn.id,
+          pageToken: token,
+        });
+        if (sequence !== discoverySequence.current) return;
+        all.push(...res.models);
+        token = res.next_page_token;
+        if (token && seen.has(token)) throw new Error('Repeated model pagination token');
+        if (token) seen.add(token);
+      } while (token && seen.size < 100);
 
-  // Send Prompt with Streaming
+      setDiscoveredModels(Array.from(new Map(all.map((m) => [m.id, m])).values()));
+      setActiveError(null);
+    } catch (e: any) {
+      setActiveError({
+        error_type: 'ModelUnavailable',
+        message: e.message || 'Model discovery failed',
+        suggested_action: 'Check connection credentials or enter manual model ID in Settings',
+        diagnostic_details: JSON.stringify(e),
+        http_status: null,
+      });
+    } finally {
+      setIsDiscoveringModels(false);
+    }
+  };
+
+  const handleSelectModel = async (modelId: string) => {
+    if (!activeConn) return;
+    const updated = config.connections.map((c) =>
+      c.id === activeConn.id ? { ...c, selected_model: modelId, manual_model_id: null } : c
+    );
+    await onUpdateConfig({ ...config, connections: updated });
+  };
+
+  const handleStopGeneration = async () => {
+    if (!currentRequestId) return;
+    const stoppedId = currentRequestId;
+    activeRequestRef.current = null;
+    try {
+      await invoke('cancel_ai_request', { requestId: stoppedId });
+    } catch (e) {
+      console.error('Cancel request error:', e);
+    }
+    setIsStreaming(false);
+    setCurrentRequestId(null);
+    setMessages((prev) => {
+      const last = prev[prev.length - 1];
+      if (last && last.role === 'assistant') {
+        const finalContent = last.content.trim()
+          ? `${last.content}\n\n> [!NOTE]\n> Generation stopped by operator.`
+          : `> [!NOTE]\n> Generation stopped by operator.`;
+        return [...prev.slice(0, -1), { ...last, content: finalContent }];
+      }
+      return prev;
+    });
+  };
+
+  const handleSelectConnection = async (connId: string) => {
+    await handleStopGeneration();
+    await onUpdateConfig({ ...config, active_connection_id: connId });
+    setDiscoveredModels([]);
+    setActiveError(null);
+  };
+
+  const handleClearChat = () => {
+    if (isStreaming) return;
+    setMessages([WELCOME_MSG]);
+    setActiveError(null);
+  };
+
+  const copyText = (key: string, text: string) => {
+    if (!text.trim() || !navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(text.trim())
+      .then(() => {
+        setCopiedKey(key);
+        window.setTimeout(() => setCopiedKey((curr) => (curr === key ? null : curr)), 1500);
+      })
+      .catch(() => {});
+  };
+
   const handleSendPrompt = async (promptText?: string, intent?: ShortcutIntent | null) => {
-    const textToSend = promptText || input;
-    if (!textToSend.trim() || isStreaming) return;
+    const textToSend = (promptText ?? input).trim();
+    if (!textToSend || isStreaming) return;
+
+    if (!activeConn) {
+      setActiveError({
+        error_type: 'ModelUnavailable',
+        message: isTauriRuntime()
+          ? 'No AI connection profile configured yet'
+          : 'Live streaming requires the desktop app or MCP server',
+        suggested_action: isTauriRuntime()
+          ? 'Add a provider profile in Settings'
+          : 'Copy your prompt or start the local server with npm run mcp',
+        diagnostic_details: null,
+        http_status: null,
+      });
+      return;
+    }
 
     if (!device || device.state !== 'Ready') {
       setActiveError({
         error_type: 'Unknown',
         message: 'No ready Android device selected',
-        suggested_action: 'Connect your device via USB or Wireless ADB in the Devices view',
+        suggested_action: 'Connect your device via USB or Wireless ADB in Dashboard',
         diagnostic_details: null,
         http_status: null,
       });
@@ -343,7 +492,7 @@ export const AiAssistant: React.FC<Props> = ({
       setActiveError({
         error_type: 'PermissionAccess',
         message: 'AI cloud analysis consent has not been granted',
-        suggested_action: 'Enable consent in Settings to allow sanitized package recommendations',
+        suggested_action: 'Enable cloud AI consent in Settings before sending requests',
         diagnostic_details: null,
         http_status: null,
       });
@@ -359,7 +508,7 @@ export const AiAssistant: React.FC<Props> = ({
       setActiveError({
         error_type: 'ModelUnavailable',
         message: 'No model selected for the active connection',
-        suggested_action: 'Click "Refresh models" in the toolbar or specify a model in Settings',
+        suggested_action: 'Click Refresh models in the composer or pick a model in Settings',
         diagnostic_details: null,
         http_status: null,
       });
@@ -374,16 +523,13 @@ export const AiAssistant: React.FC<Props> = ({
     const userMsg: ChatMessage = {
       id: Date.now().toString(),
       role: 'user',
-      content: textToSend.trim(),
+      content: textToSend,
       timestamp: Date.now(),
     };
 
-    const nextMessages = [...messages, userMsg];
-    setMessages([...nextMessages, { id: `assistant-${reqId}`, role: 'assistant', content: '', timestamp: Date.now() }]);
+    setMessages((prev) => [...prev, userMsg, { id: `assistant-${reqId}`, role: 'assistant', content: '', timestamp: Date.now() }]);
     setInput('');
-    if (taRef.current) {
-      taRef.current.style.height = '44px';
-    }
+    if (taRef.current) taRef.current.style.height = '28px';
     setIsStreaming(true);
 
     try {
@@ -391,7 +537,7 @@ export const AiAssistant: React.FC<Props> = ({
       await invoke('stream_ai_chat', {
         requestId: reqId,
         connectionId: activeConn.id,
-        userPrompt: textToSend.trim(),
+        userPrompt: textToSend,
         deviceSerial: device.serial,
         userId: user.id,
         conversationHistory: intent
@@ -420,363 +566,356 @@ export const AiAssistant: React.FC<Props> = ({
     }
   };
 
-  // Stop Generation / Cancel backend request
-  const handleStopGeneration = async () => {
-    if (currentRequestId) {
-      const stoppedId = currentRequestId;
-      activeRequestRef.current = null;
-      try {
-        await invoke('cancel_ai_request', { requestId: stoppedId });
-      } catch (e) {
-        console.error('Cancel request error:', e);
-      }
-      setIsStreaming(false);
-      setCurrentRequestId(null);
-      setMessages((prev) => {
-        const last = prev[prev.length - 1];
-        if (last && last.role === 'assistant') {
-          const finalContent = last.content.trim()
-            ? `${last.content}\n\n> [!NOTE]\n> Generation stopped by operator.`
-            : `> [!NOTE]\n> Generation stopped by operator.`;
-          return [...prev.slice(0, -1), { ...last, content: finalContent }];
-        }
-        return prev;
-      });
+  const handleScriptClick = (script: PromptScript) => {
+    setShowScriptsMenu(false);
+    if (script.action === 'candidates') {
+      setShowCandidateModal(true);
+      return;
+    }
+    if (canExecuteLive) {
+      void handleSendPrompt(script.prompt, script.intent);
+    } else {
+      setInput(script.prompt);
+      setActiveError(null);
+      window.setTimeout(() => taRef.current?.focus(), 40);
     }
   };
 
-  const shortcuts = [
-    {
-      id: 'bloatware',
-      label: 'Review bloatware',
-      intent: 'ReviewBloatware' as const,
-      prompt:
-        'Review bloatware: show recommended debloat candidates across OEM, carrier, and promotional packages with reasons and a structured plan for review.',
-      tooltip: 'Inspect recommended debloat candidates across OEM and carrier packages',
-    },
-    {
-      id: 'trackers',
-      label: 'Review trackers',
-      intent: 'ReviewTrackers' as const,
-      prompt:
-        'Review trackers: restrict candidates strictly to catalog-supported tracking, telemetry, and analytics packages. Leave unrelated promotional apps out.',
-      tooltip: 'Restrict candidates strictly to catalog-supported tracking and analytics packages',
-    },
-    {
-      id: 'promos',
-      label: 'Uninstall promos',
-      intent: 'UninstallPromos' as const,
-      prompt:
-        'Uninstall promos: propose Uninstall for this user only for eligible promotional apps installed for this profile. Keep explicit confirmation.',
-      tooltip: 'Propose per-user uninstall for eligible promotional apps installed for this profile',
-    },
-    {
-      id: 'candidates',
-      label: 'List candidates',
-      intent: null,
-      prompt: '',
-      tooltip: 'Open read-only candidate inventory for the active profile (no plan generated)',
-    },
-  ];
-
-  const currentEffectiveModel =
-    activeConn.manual_model_id ||
-    activeConn.selected_model ||
-    (activeConn.protocol === 'GeminiNative' ? 'gemini-3.5-flash' : '');
+  const currentEffectiveModel = activeConn
+    ? activeConn.manual_model_id ||
+      activeConn.selected_model ||
+      (activeConn.protocol === 'GeminiNative' ? 'gemini-3.5-flash' : '')
+    : '';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 10 }}>
-      {/* Chat Header Status & Actions */}
-      <div className="chat-toolbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <Bot size={15} style={{ color: 'var(--accent-teal)' }} />
-          <span style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)' }}>AI Debloat Assistant</span>
-          <span className="badge badge-zinc">{activeConn.protocol}</span>
-          {activeConn.tested_for_generation ? (
-            <span className="badge badge-teal">Verified</span>
-          ) : (
-            <span className="badge badge-zinc">Untested</span>
-          )}
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={handleClearChat}
-            disabled={isStreaming}
-            title="Clear conversation thread"
-            style={{ height: 26, padding: '0 8px' }}
-          >
-            <Trash2 size={11} />
-            Clear chat
-          </button>
-        </div>
-      </div>
-
-      {/* Error Banner */}
-      {activeError && (
-        <div className="error-banner">
-          <div className="error-banner-header">
-            <AlertTriangle size={15} />
-            <span>{activeError.error_type}</span>
-          </div>
-          <div>{activeError.message}</div>
-          <div style={{ color: 'var(--text-secondary)', fontSize: 11 }}>
-            Next step: {activeError.suggested_action}
-          </div>
-          {activeError.diagnostic_details && (
-            <div>
-              <button
-                className="btn btn-secondary btn-sm"
-                onClick={() => setShowErrorDiagnostics(!showErrorDiagnostics)}
-                style={{ fontSize: 10, height: 22, padding: '0 6px' }}
-              >
-                {showErrorDiagnostics ? 'Hide diagnostics' : 'Show diagnostics'}
-              </button>
-              {showErrorDiagnostics && (
-                <div className="error-details-expander" style={{ marginTop: 6 }}>
-                  {activeError.diagnostic_details}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Messages Thread */}
-      <div className="chat-thread">
-        {messages.map((msg) => (
-          <div key={msg.id} className={`chat-message ${msg.role}`}>
-            <div className="message-meta">
-              <span>{msg.role === 'user' ? 'Operator' : 'Debloater Engine'}</span>
-              <span>·</span>
-              <span className="tabular-nums">
-                {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              </span>
-              {msg.served_model && (
-                <span className="badge badge-zinc" style={{ fontSize: 10, padding: '1px 6px' }}>
-                  {msg.served_model}
-                </span>
-              )}
-            </div>
-            <div className="message-bubble" style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
-              {isStreaming && msg.role === 'assistant' && !msg.content ? (
-                <div className="assistant-loading-indicator">
-                  <span className="pulse-dot" />
-                  <span>Analyzing device catalog and formulating recommendations...</span>
-                </div>
-              ) : (
-                <MessageText text={msg.content} />
-              )}
-
-              {/* Plan Card if Structured Actions Proposed */}
-              {msg.plan && (
-                <div
-                  className="card"
-                  style={{
-                    marginTop: 12,
-                    padding: 14,
-                    background: 'var(--surface-deep)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10,
-                  }}
+    <div className="ai2-wrap">
+      <section className="ai2-shell glass-mold" aria-label="AI debloat assistant">
+        {/* Minimal Single-Row Header */}
+        <header className="ai2-head">
+          <div className="ai2-head-right" style={{ marginLeft: 'auto' }}>
+            {hasConversation && (
+              <div className="ai2-menu-wrap">
+                <button
+                  type="button"
+                  className="ai2-btn-quiet"
+                  onClick={() => setShowScriptsMenu((v) => !v)}
+                  aria-expanded={showScriptsMenu}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <ShieldCheck size={16} style={{ color: 'var(--accent-teal)' }} />
-                      <span style={{ fontWeight: 600, fontSize: 13 }}>Structured Debloating Plan</span>
-                    </div>
-                    <span className="badge badge-zinc">{msg.plan.actions.length} proposed actions</span>
+                  <SlidersHorizontal size={12} strokeWidth={1.75} />
+                  <span>Scripts</span>
+                </button>
+                {showScriptsMenu && (
+                  <div className="ai2-scripts-pop glass-mold" role="menu">
+                    {PROMPT_SCRIPTS.map((script) => {
+                      const Icon = script.icon;
+                      return (
+                        <button
+                          key={script.id}
+                          type="button"
+                          className="ai2-pop-item"
+                          onClick={() => handleScriptClick(script)}
+                        >
+                          <Icon size={13} strokeWidth={1.75} />
+                          <span>{script.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
-
-                  <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: 0 }}>
-                    {msg.plan.explanation}
-                  </p>
-
-                  {/* Proposed Package Badges */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                    {msg.plan.actions.map((act) => (
-                      <button
-                        key={act.package_id}
-                        className={`badge ${
-                          act.proposed_action === 'UninstallUser'
-                            ? 'badge-rose'
-                            : act.proposed_action === 'Disable'
-                            ? 'badge-amber'
-                            : 'badge-teal'
-                        }`}
-                        style={{
-                          cursor: onSelectPackage ? 'pointer' : 'default',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          fontSize: 11,
-                          padding: '2px 7px',
-                          maxWidth: '100%',
-                          wordBreak: 'break-all',
-                        }}
-                        title={`Action: ${act.proposed_action}${onSelectPackage ? ' — click to inspect package' : ''}`}
-                        onClick={() => onSelectPackage?.(act.package_id)}
-                      >
-                        <Package size={10} style={{ flexShrink: 0 }} />
-                        <span>{act.package_id}</span>
-                        <span style={{ opacity: 0.8 }}>({act.proposed_action})</span>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
-                    <button
-                      className="btn btn-primary btn-sm"
-                      onClick={() => onOpenPlanReview(msg.plan!)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                    >
-                      Review & Execute Plan
-                      <ArrowRight size={13} />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Action Shortcuts */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '2px 0', flexShrink: 0 }}>
-        {shortcuts.map((s) => (
-          <button
-            key={s.id}
-            className="btn btn-secondary btn-sm"
-            style={{ fontSize: 11, padding: '4px 10px', whiteSpace: 'nowrap' }}
-            onClick={() => {
-              if (s.id === 'candidates') {
-                setShowCandidateModal(true);
-              } else {
-                handleSendPrompt(s.prompt, s.intent);
-              }
-            }}
-            disabled={isStreaming}
-            title={s.tooltip}
-          >
-            {s.id === 'candidates' && <ListFilter size={11} style={{ marginRight: 4 }} />}
-            {s.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Adapted Multimodal Composer (liquid-multimodal-input pattern) */}
-      <div className="composer-card">
-        <textarea
-          ref={taRef}
-          className="composer-textarea"
-          placeholder="Describe packages to remove, preserve, or inspect..."
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              handleSendPrompt();
-            }
-          }}
-          disabled={isStreaming}
-          rows={1}
-        />
-
-        <div className="composer-toolbar">
-          <div className="composer-controls-left">
-            {/* Connection Selector */}
-            <div className="chat-control-item">
-              <span>Connection:</span>
-              <select
-                className="chat-control-select"
-                value={activeConn.id}
-                disabled={isStreaming}
-                onChange={(e) => handleSelectConnection(e.target.value)}
-              >
-                {config.connections.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Model Selector with real model IDs */}
-            <div className="chat-control-item">
-              <span>Model:</span>
-              <input
-                aria-label="Search models"
-                className="input-field"
-                placeholder="Filter..."
-                value={modelSearch}
-                onChange={(e) => setModelSearch(e.target.value)}
-                style={{ width: 85, height: 24, fontSize: 11 }}
-              />
-              <select
-                className="chat-control-select"
-                value={currentEffectiveModel}
-                disabled={isStreaming}
-                onChange={(e) => handleSelectModel(e.target.value)}
-                style={{ maxWidth: 170 }}
-              >
-                <option value="">Choose a model</option>
-                {discoveredModels
-                  .filter((m) => `${m.display_name} ${m.id}`.toLowerCase().includes(modelSearch.toLowerCase()))
-                  .map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.display_name} · {m.id}
-                    </option>
-                  ))}
-                {!discoveredModels.length && currentEffectiveModel && (
-                  <option value={currentEffectiveModel}>{currentEffectiveModel}</option>
                 )}
-              </select>
+              </div>
+            )}
 
-              <button
-                className="btn btn-secondary btn-sm"
-                onClick={handleDiscoverModels}
-                disabled={isDiscoveringModels}
-                title="Refresh models from endpoint"
-                style={{ height: 24, padding: '0 6px' }}
-              >
-                <RefreshCw size={11} className={isDiscoveringModels ? 'spin' : ''} />
-              </button>
-            </div>
-          </div>
+            <button
+              type="button"
+              className="ai2-btn-quiet"
+              onClick={() => setShowCandidateModal(true)}
+            >
+              <ListFilter size={12} strokeWidth={1.75} />
+              <span>Candidates</span>
+            </button>
 
-          <div className="composer-controls-right">
-            <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
-              <span className="keycap">Enter</span> send · <span className="keycap">Shift</span>+<span className="keycap">Enter</span> newline
-            </span>
-
-            {isStreaming ? (
+            {hasConversation && (
               <button
-                className="btn btn-danger btn-sm"
-                onClick={handleStopGeneration}
-                style={{ height: 28, padding: '0 12px', display: 'flex', alignItems: 'center', gap: 5 }}
+                type="button"
+                className="ai2-btn-quiet"
+                onClick={handleClearChat}
+                disabled={isStreaming}
               >
-                <Square size={12} />
-                Stop
-              </button>
-            ) : (
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={() => handleSendPrompt()}
-                disabled={!input.trim()}
-                style={{ height: 28, padding: '0 12px', display: 'flex', alignItems: 'center', gap: 5 }}
-              >
-                <Send size={12} />
-                Send
+                <Trash2 size={12} strokeWidth={1.75} />
+                <span>Clear</span>
               </button>
             )}
           </div>
-        </div>
-      </div>
+        </header>
 
-      {/* Candidate List Modal */}
+        {/* Error Alert */}
+        {activeError && (
+          <div className="ai2-error" role="alert">
+            <div className="ai2-error-row">
+              <AlertTriangle size={14} strokeWidth={1.9} />
+              <strong>{activeError.error_type}</strong>
+              <span>{activeError.message}</span>
+            </div>
+            <div className="ai2-error-sub">
+              <span>{activeError.suggested_action}</span>
+              {activeError.diagnostic_details && (
+                <button
+                  type="button"
+                  className="ai2-link-btn"
+                  onClick={() => setShowErrorDiagnostics((v) => !v)}
+                >
+                  {showErrorDiagnostics ? 'Hide details' : 'Details'}
+                </button>
+              )}
+            </div>
+            {showErrorDiagnostics && activeError.diagnostic_details && (
+              <pre className="ai2-error-pre">{activeError.diagnostic_details}</pre>
+            )}
+          </div>
+        )}
+
+        {/* Calm, Full-Width Reading & Prompt Workspace */}
+        <div className="ai2-canvas">
+          {!hasConversation ? (
+            <div className="ai2-stage">
+              <div className="ai2-intro">
+                <div className="ai2-signal" aria-hidden="true">
+                  <span className="ai2-signal-line" />
+                  <span className="ai2-signal-pulse" />
+                </div>
+                <h2 className="ai2-heading">Scope a debloat plan</h2>
+                <p className="ai2-lead">
+                  Describe your goal below or pick a starter script. Nothing changes on your device until you review and approve the generated plan.
+                </p>
+              </div>
+
+              {/* Clean Category Filter Underline */}
+              <div className="ai2-filter-bar">
+                <div className="ai2-filter-tabs" role="tablist" aria-label="Script categories">
+                  {SCRIPT_TABS.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={scriptGroup === tab.id}
+                      className={`ai2-tab ${scriptGroup === tab.id ? 'is-active' : ''}`}
+                      onClick={() => setScriptGroup(tab.id)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                  <span
+                    className="ai2-tab-line"
+                    style={{
+                      width: `${100 / SCRIPT_TABS.length}%`,
+                      transform: `translateX(${activeTabIdx * 100}%)`,
+                    }}
+                    aria-hidden="true"
+                  />
+                </div>
+              </div>
+
+              {/* Flat Hairline-Ruled Script Index (NO duplicate rail, NO card soup, NO arrows) */}
+              <div key={scriptGroup} className="ai2-index">
+                {visibleScripts.map((script, idx) => {
+                  const Icon = script.icon;
+                  return (
+                    <button
+                      key={script.id}
+                      type="button"
+                      className="ai2-row"
+                      style={{ animationDelay: `${Math.min(idx * 22, 160)}ms` }}
+                      onClick={() => handleScriptClick(script)}
+                    >
+                      <Icon size={15} strokeWidth={1.75} className="ai2-row-ico" />
+                      <span className="ai2-row-text">
+                        <strong>{script.label}</strong>
+                        <span>{script.desc}</span>
+                      </span>
+                      <span className="ai2-row-act">
+                        {script.action === 'candidates' ? 'Open' : canExecuteLive ? 'Run' : 'Load'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="ai2-thread">
+              {messages.map((msg) => (
+                <div key={msg.id} className={`ai2-msg is-${msg.role}`}>
+                  <div className="ai2-msg-meta">
+                    <span>{msg.role === 'user' ? 'Operator' : 'Assistant'}</span>
+                    <span className="ai2-mono">
+                      {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                    {msg.served_model && <span className="ai2-status-pill">{msg.served_model}</span>}
+                  </div>
+                  <div className="ai2-bubble">
+                    {isStreaming && msg.role === 'assistant' && !msg.content ? (
+                      <div className="ai-thinking">
+                        <span className="ai-dot" />
+                        <span className="ai-dot" />
+                        <span className="ai-dot" />
+                        <span>Inspecting catalog &amp; policy…</span>
+                      </div>
+                    ) : (
+                      <MessageText text={msg.content} />
+                    )}
+
+                    {msg.plan && (
+                      <div className="ai-plan-card">
+                        <div className="ai-plan-head">
+                          <div className="ai-plan-title">
+                            <ShieldCheck size={15} strokeWidth={1.85} />
+                            <strong>Structured action plan</strong>
+                          </div>
+                          <span className="ai2-status-pill">{msg.plan.actions.length} actions</span>
+                        </div>
+                        <p className="ai-plan-desc">{msg.plan.explanation}</p>
+                        <div className="ai-plan-pkgs">
+                          {msg.plan.actions.map((act) => (
+                            <button
+                              key={act.package_id}
+                              type="button"
+                              className={`badge ${
+                                act.proposed_action === 'UninstallUser'
+                                  ? 'badge-rose'
+                                  : act.proposed_action === 'Disable'
+                                  ? 'badge-amber'
+                                  : 'badge-teal'
+                              }`}
+                              style={{ cursor: onSelectPackage ? 'pointer' : 'default', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11 }}
+                              onClick={() => onSelectPackage?.(act.package_id)}
+                            >
+                              <Package size={10} />
+                              <span>{act.package_id}</span>
+                              <span style={{ opacity: 0.78 }}>({act.proposed_action})</span>
+                            </button>
+                          ))}
+                        </div>
+                        <div className="ai-plan-foot">
+                          <button type="button" className="ai2-send" onClick={() => onOpenPlanReview(msg.plan!)}>
+                            <span>Review &amp; execute</span>
+                            <ArrowRight size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+              <div ref={messagesEndRef} />
+            </div>
+          )}
+        </div>
+
+        {/* Centered Floating Sculpted Liquid-Glass Composer */}
+        <div className="ai2-dock">
+          <div className={`ai2-composer ${input.trim() ? 'has-text' : ''}`}>
+            <span className="ai2-glint-clip" aria-hidden="true">
+              <span className="ai2-comp-glint" />
+            </span>
+            <textarea
+              ref={taRef}
+              className="ai2-textarea"
+              placeholder="Describe what to remove or keep on your device..."
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  void handleSendPrompt();
+                }
+              }}
+              disabled={isStreaming}
+              rows={1}
+            />
+
+            <div className="ai2-comp-bar">
+              <div className="ai2-comp-left">
+                <ApiKeyMenu
+                  config={config}
+                  activeConn={activeConn}
+                  disabled={isStreaming}
+                  onUpdateConfig={onUpdateConfig}
+                  onSelectConnection={(id) => void handleSelectConnection(id)}
+                />
+                <ModelMenu
+                  activeConn={activeConn}
+                  currentModel={currentEffectiveModel}
+                  discoveredModels={discoveredModels}
+                  isDiscovering={isDiscoveringModels}
+                  disabled={isStreaming}
+                  onSelectModel={(modelId) => void handleSelectModel(modelId)}
+                  onDiscover={() => void handleDiscoverModels()}
+                />
+                <span className="ai2-bar-sep" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="ai2-mod-chip"
+                  onClick={() => {
+                    setInput((prev) =>
+                      prev.trim()
+                        ? `${prev.trim().replace(/[.,;]+$/, '')}; keep camera, banking, and OTA updates intact.`
+                        : 'Keep camera, banking, telephony, and OTA updates intact while inspecting debloat candidates.'
+                    );
+                    taRef.current?.focus();
+                  }}
+                >
+                  + Keep safe
+                </button>
+              </div>
+
+              <div className="ai2-comp-right">
+                {input.length > 0 && (
+                  <>
+                    <span className="ai2-char-count">{input.length}</span>
+                    <button
+                      type="button"
+                      className="ai2-ico-btn"
+                      onClick={() => copyText('prompt', input)}
+                      title="Copy prompt"
+                      aria-label="Copy prompt"
+                    >
+                      {copiedKey === 'prompt' ? <Check size={12} strokeWidth={2.2} /> : <Copy size={12} strokeWidth={1.75} />}
+                    </button>
+                  </>
+                )}
+                {isStreaming ? (
+                  <button
+                    type="button"
+                    className="ai2-circle-stop"
+                    onClick={() => void handleStopGeneration()}
+                    title="Stop generation"
+                    aria-label="Stop generation"
+                  >
+                    <Square size={12} strokeWidth={2.2} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={`ai2-circle-send ${input.trim() ? 'is-ready' : ''}`}
+                    onClick={() => void handleSendPrompt()}
+                    disabled={!input.trim()}
+                    title="Send (Enter)"
+                    aria-label="Send prompt"
+                  >
+                    <ArrowUp size={16} strokeWidth={2.25} />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Minimal Footer — Shivam Singh */}
+      <footer className="ab-footer">
+        <span className="ab-footer-name">Shivam Singh</span>
+        <span className="ab-footer-ver">TZ AI Debloater Tool · v2.0.0</span>
+      </footer>
+
       <CandidateListModal
         isOpen={showCandidateModal}
         onClose={() => setShowCandidateModal(false)}

@@ -1,14 +1,18 @@
 {
   "name": "tz-ai-debloater-tool",
   "private": true,
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "TZ AI DEBLOATER TOOL - Intelligent Android Debloater & Package Manager",
   "type": "module",
+  "bin": {
+    "tz-debloater-mcp": "./mcp/tz-debloater-mcp.mjs"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
+    "mcp": "node mcp/tz-debloater-mcp.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml"
   },
@@ -25,6 +29,6 @@
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
     "typescript": "~6.0.3",
-    "vite": "^8.0.16"
+    "vite": "^8.4.6"
   }
 }

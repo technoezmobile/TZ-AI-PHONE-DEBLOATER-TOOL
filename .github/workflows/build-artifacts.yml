@@ -101,7 +101,7 @@ jobs:
           $PROFILE_DIR = "${{ github.event.inputs.build_type == 'debug' && 'debug' || 'release' }}"
           New-Item -ItemType Directory -Force -Path ci_artifacts
           Copy-Item "src-tauri/target/$PROFILE_DIR/tz-debloater.exe" -Destination "ci_artifacts/"
-          Compress-Archive -Force -Path "ci_artifacts/tz-debloater.exe" -DestinationPath "ci_artifacts/tz-debloater-v1.1.0-windows-x64.zip"
+          Compress-Archive -Force -Path "ci_artifacts/tz-debloater.exe" -DestinationPath "ci_artifacts/tz-debloater-v2.0.0-windows-x64.zip"
 
       - name: Collect Unix CLI Artifact
         if: runner.os != 'Windows'
@@ -116,7 +116,7 @@ jobs:
           mkdir -p ci_artifacts
           cp "$CLI_DIR/tz-debloater" ci_artifacts/tz-debloater
           chmod +x ci_artifacts/tz-debloater
-          tar -czvf "ci_artifacts/tz-debloater-v1.1.0-${{ matrix.platform }}.tar.gz" -C ci_artifacts tz-debloater
+          tar -czvf "ci_artifacts/tz-debloater-v2.0.0-${{ matrix.platform }}.tar.gz" -C ci_artifacts tz-debloater
 
       - name: Build Desktop Application (Tauri v2)
         shell: bash
@@ -131,8 +131,12 @@ jobs:
           else
             TARGET_FLAG=""
           fi
-          echo "Building Tauri desktop app with: npx tauri build $BUILD_FLAG $TARGET_FLAG"
-          npx tauri build $BUILD_FLAG $TARGET_FLAG
+          case "$RUNNER_OS" in
+            Windows) bundles=nsis,msi ;;
+            macOS) bundles=dmg ;;
+            Linux) bundles=deb,appimage ;;
+          esac
+          npx tauri build $BUILD_FLAG $TARGET_FLAG --bundles "$bundles"
 
       - name: Gather Generated Desktop Bundles
         shell: bash
@@ -146,7 +150,7 @@ jobs:
             BUNDLE_BASE="src-tauri/target/$PROFILE_DIR/bundle"
             STANDALONE_DIR="src-tauri/target/$PROFILE_DIR"
           fi
-          
+
           echo "Scanning for bundles in $BUNDLE_BASE..."
           if [ -d "$BUNDLE_BASE" ]; then
             find "$BUNDLE_BASE" -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.dmg" -o -name "*.deb" -o -name "*.AppImage" \) -exec cp {} ci_artifacts/ \;
@@ -154,17 +158,27 @@ jobs:
 
           # On Windows, copy standalone unbundled executable as portable
           if [ -f "$STANDALONE_DIR/tz-ai-debloater-tool.exe" ]; then
-            cp "$STANDALONE_DIR/tz-ai-debloater-tool.exe" ci_artifacts/TZ-AI-Debloater-Tool-v1.1.0-portable.exe
+            cp "$STANDALONE_DIR/tz-ai-debloater-tool.exe" ci_artifacts/TZ-AI-Debloater-Tool-v2.0.0-portable.exe
           fi
 
           # Standardize filenames
           cd ci_artifacts
-          for f in *x64-setup.exe; do [ -f "$f" ] && mv -f "$f" TZ-AI-Debloater-Tool-v1.1.0-Setup.exe || true; done
-          for f in *en-US.msi; do [ -f "$f" ] && mv -f "$f" TZ-AI-Debloater-Tool-v1.1.0-x64.msi || true; done
-          for f in *aarch64.dmg; do [ -f "$f" ] && mv -f "$f" TZ-AI-Debloater-Tool-v1.1.0-aarch64.dmg || true; done
-          for f in *x64.dmg; do [ -f "$f" ] && mv -f "$f" TZ-AI-Debloater-Tool-v1.1.0-x64.dmg || true; done
-          for f in *amd64.deb; do [ -f "$f" ] && mv -f "$f" tz-ai-debloater_1.1.0_amd64.deb || true; done
-          for f in *.AppImage; do [ -f "$f" ] && mv -f "$f" TZ-AI-Debloater-Tool-v1.1.0.AppImage || true; done
+          for f in *x64-setup.exe; do [ -f "$f" ] && mv -f "$f" TZ-AI-Debloater-Tool-v2.0.0-Setup.exe || true; done
+          for f in *en-US.msi; do [ -f "$f" ] && mv -f "$f" TZ-AI-Debloater-Tool-v2.0.0-x64.msi || true; done
+          for f in *aarch64.dmg; do [ -f "$f" ] && mv -f "$f" TZ-AI-Debloater-Tool-v2.0.0-aarch64.dmg || true; done
+          for f in *x64.dmg; do [ -f "$f" ] && mv -f "$f" TZ-AI-Debloater-Tool-v2.0.0-x64.dmg || true; done
+          for f in *amd64.deb; do [ -f "$f" ] && mv -f "$f" tz-ai-debloater_2.0.0_amd64.deb || true; done
+          for f in *.AppImage; do [ -f "$f" ] && mv -f "$f" TZ-AI-Debloater-Tool-v2.0.0-x64.AppImage || true; done
+          case "$RUNNER_OS" in
+            Windows) test -s TZ-AI-Debloater-Tool-v2.0.0-Setup.exe && test -s TZ-AI-Debloater-Tool-v2.0.0-x64.msi || exit 1
+                     test -s TZ-AI-Debloater-Tool-v2.0.0-portable.exe
+                     rm tz-debloater.exe ;;
+            macOS) test -s "TZ-AI-Debloater-Tool-v2.0.0-${{ matrix.platform == 'macos-x64' && 'x64' || 'aarch64' }}.dmg"
+                   rm tz-debloater ;;
+            Linux) test -s TZ-AI-Debloater-Tool-v2.0.0-x64.AppImage
+                   test -s tz-ai-debloater_2.0.0_amd64.deb
+                   rm tz-debloater ;;
+          esac
           cd ..
 
           echo "Final collected artifacts in ci_artifacts/:"

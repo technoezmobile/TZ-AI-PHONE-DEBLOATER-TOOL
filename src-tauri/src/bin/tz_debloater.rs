@@ -642,6 +642,13 @@ fn cmd_plan(args: &ParsedArgs) -> Result<(), (String, u8)> {
     let mut proposed = Vec::new();
 
     if !args.packages.is_empty() {
+        if args.prompt.is_some() {
+            return Err((
+                "The --prompt flag is not evaluated directly in standalone CLI mode. Use --intent <bloatware|trackers|promos>, --packages <id,...>, the MCP AI Agent server (npm run mcp), or the desktop AI Assistant."
+                    .into(),
+                EXIT_USAGE_ERROR,
+            ));
+        }
         let action = args.action.unwrap_or(ActionType::Disable);
         for pkg_id in &args.packages {
             let pkg_info = packages.iter().find(|p| &p.package_id == pkg_id);
@@ -789,6 +796,24 @@ fn cmd_apply(args: &ParsedArgs) -> Result<(), (String, u8)> {
             .map_err(|e| (format!("Failed to read plan file '{path}': {e}"), EXIT_USAGE_ERROR))?;
         let plan: ActionPlan = serde_json::from_str(&content)
             .map_err(|e| (format!("Invalid plan file JSON format: {e}"), EXIT_USAGE_ERROR))?;
+        if plan.target_device_serial != target.serial {
+            return Err((
+                format!(
+                    "Plan device mismatch: plan targets '{}', but connected target is '{}'. Pass -d {} or regenerate the plan.",
+                    plan.target_device_serial, target.serial, plan.target_device_serial
+                ),
+                EXIT_POLICY_VIOLATION,
+            ));
+        }
+        if plan.target_user_id != args.user {
+            return Err((
+                format!(
+                    "Plan user mismatch: plan targets User {}, but command requested User {}. Pass -u {} or regenerate the plan.",
+                    plan.target_user_id, args.user, plan.target_user_id
+                ),
+                EXIT_POLICY_VIOLATION,
+            ));
+        }
         for a in plan.actions {
             if a.selected && a.is_executable {
                 actions_to_run.push((a.package_id, a.proposed_action));

@@ -1,6 +1,6 @@
 [package]
 name = "tz-ai-debloater-tool"
-version = "1.1.0"
+version = "2.0.0"
 description = "TZ AI DEBLOATER TOOL - Intelligent Android Debloater & Package Manager"
 authors = ["TZ Team"]
 edition = "2021"

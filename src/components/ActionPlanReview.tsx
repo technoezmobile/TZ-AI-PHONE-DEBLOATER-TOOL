@@ -832,7 +832,7 @@ export const ActionPlanReview: React.FC<Props> = ({
                 }
               >
                 <Play size={13} />
-                Approve & execute {selectedCount} action{selectedCount !== 1 ? 's' : ''}
+                Approve &amp; execute {selectedCount} of {currentPlan.actions.length} action{currentPlan.actions.length !== 1 ? 's' : ''}
               </button>
             )}
           </div>
